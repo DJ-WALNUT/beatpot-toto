@@ -137,13 +137,19 @@ def sync_official(now: datetime) -> dict:
         index_html = fetch_html(urljoin(base, "index.html"))
         roster = parse_roster(index_html)
         teams = _upsert_roster(roster)
+        # Commit before every network fetch: an open SQLite write transaction would block bets
+        # and the private sync for as long as the download takes.
+        db.session.commit()
 
         try:
-            for game_type, rows in parse_standings(fetch_html(urljoin(base, "ranking/index.html"))).items():
+            standings_html = fetch_html(urljoin(base, "ranking/index.html"))
+            for game_type, rows in parse_standings(standings_html).items():
                 standing = db.session.get(Standing, game_type) or Standing(game_type=game_type)
                 standing.rows, standing.fetched_at = [asdict(r) for r in rows], now
                 db.session.add(standing)
+            db.session.commit()
         except Exception as exc:  # standings are display-only; keep syncing matches
+            db.session.rollback()
             log.warning("standings fetch failed: %s", exc)
 
         page_errors, synced = [], 0
@@ -163,7 +169,7 @@ def sync_official(now: datetime) -> dict:
                 if match is not None:
                     synced += 1
                     _settle_if_ready(match, now)
-        db.session.commit()
+            db.session.commit()
     except Exception as exc:
         db.session.rollback()
         log.exception("official sync failed")

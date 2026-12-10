@@ -1,0 +1,74 @@
+# beatpot-toto backend
+
+A Flask API for a small group to place virtual-point bets on BEMANI PRO LEAGUE SEASON 6 (DDR / SDVX / IIDX).
+
+- Official site (p.eagate.573.jp): schedule, lineups, results, standings
+- bpl-predict: betting pool data, blended with our group's bets to compute odds
+- Odds are fixed at the deadline, bets settle automatically, and the server tracks refills and the group ranking
+
+Virtual points only. Nothing is connected to money.
+
+## Environment variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `SECRET_KEY` | ✅ | JWT signing key. Use a random string of 32+ characters |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | ✅ (first start) | The admin account is created on first start if it doesn't exist |
+| `CORS_ORIGINS` | ✅ | Frontend address(es), comma-separated. Example: `https://beatpot-toto.pages.dev` |
+| `DATABASE_URL` | | Uses this DB if set (e.g. PostgreSQL). Otherwise SQLite at `/app/data/beatpot.db` |
+| `TZ` | | Default `Asia/Seoul` (logs only; the DB is always UTC) |
+| `SCHEDULER_ENABLED` | | Default `true`. Runs automatic scraping, closing and settlement |
+
+Everything else (starting points, refills, odds blending, bet limits, ranking weights, scrape intervals) is changed on the admin page (`/api/admin/settings`).
+
+## Deploying on Synology (Container Manager)
+
+1. Copy the `backend/` folder to the NAS (e.g. `/docker/beatpot-toto/backend`).
+2. Container Manager → **Project** or **Image** → build the image from `Dockerfile`.
+   - Or on the NAS over SSH: `docker build -t beatpot-toto-backend .`
+3. Container settings:
+   - Port: local `5100` → container `5100`
+   - Volume: NAS folder (e.g. `/docker/beatpot-toto/data`) → `/app/data`
+   - Env vars: as in the table above (see `.env.example`)
+   - Auto restart: on
+4. **Reverse proxy** (Control Panel → Login Portal → Advanced → Reverse Proxy):
+   - Source: `HTTPS`, your own domain (e.g. `toto-api.example.com`), port 443
+   - Destination: `HTTP`, `localhost`, port `5100`
+   - Attach the certificate to the domain under Control Panel → Security → Certificate
+5. Check: `https://<domain>/api/health` → `{"status":"ok"}`
+
+> gunicorn must run with **one worker** (`--workers 1 --threads 8`). The scheduler runs inside the process, so more workers would run scraping and settlement in duplicate.
+
+## Backup
+
+Copy `/app/data/beatpot.db` (the NAS volume folder). Copying while the container is stopped is safest.
+
+## Local development
+
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt      # macOS/Linux: .venv/bin/pip
+.venv/Scripts/python -m pytest                     # tests
+SECRET_KEY=dev-secret-key-that-is-at-least-32-bytes ADMIN_USERNAME=admin ADMIN_PASSWORD=admin1234 \
+  .venv/Scripts/python -m flask --app wsgi run -p 5100
+```
+
+To run without scraping, set `SCHEDULER_ENABLED=false`. You can trigger a scrape manually with `POST /api/admin/scrape/official|private`.
+
+## API overview
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/auth/login` | `{username, password}` → `{token, user}` |
+| POST | `/api/auth/change-password` | Change password (required on first login) |
+| GET | `/api/me` | My info and balance |
+| GET | `/api/matches?game=sdvx` | Match list |
+| GET | `/api/matches/<id>` | Match detail, current odds (or final odds), my bets |
+| POST / DELETE | `/api/bets`, `/api/bets/<id>` | Place a bet / cancel before the deadline |
+| GET | `/api/bets/me` | My bets |
+| GET | `/api/schedule`, `/api/standings?game=` | Schedule, official standings |
+| GET | `/api/ranking`, `/api/ranking/snapshots[/<id>]` | Group ranking, saved ranking announcements |
+| * | `/api/admin/...` | Users, settings, scrape status/manual run, match edits, settle/resettle/void, ranking announcements |
+
+Markets: `team`, `battle:<order>`, `exacta` (selection like `"b/draw/a"`). Outcomes: `a` / `draw` / `b`.

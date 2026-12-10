@@ -101,3 +101,37 @@ def test_sync_official_error_recorded(app, monkeypatch):
     status = db.session.get(ScrapeStatus, "official")
     assert "down" in status.last_error and status.last_success_at is None
     assert Match.query.count() == 0
+
+
+def test_sync_does_not_hold_write_lock_during_fetch(tmp_path, monkeypatch):
+    """Bets and the private sync must be able to write while official pages download (seen live: 'database is locked')."""
+    import sqlite3
+
+    from app import create_app
+
+    db_path = tmp_path / "lock.db"
+    app = create_app({
+        "TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_path}", "SCHEDULER_ENABLED": False,
+        "SECRET_KEY": "test-secret-key-that-is-at-least-32-bytes", "ADMIN_USERNAME": None,
+    })
+    blocked = []
+    inner = make_fake_fetch()
+
+    def probing_fetch(url):
+        if "/game/regular/" in url or url.endswith("ranking/index.html"):
+            conn = sqlite3.connect(db_path, timeout=0.05)
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.rollback()
+            except sqlite3.OperationalError:
+                blocked.append(url)
+            finally:
+                conn.close()
+        return inner(url)
+
+    monkeypatch.setattr(sync, "fetch_html", probing_fetch)
+    with app.app_context():
+        sync.sync_official(NOW)
+        assert Match.query.count() > 0
+        db.engine.dispose()
+    assert blocked == []
