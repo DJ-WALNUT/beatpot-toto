@@ -30,7 +30,11 @@ export function mockApi(routes: Record<string, unknown | Handler>) {
     })
     if (!key) return new Response(JSON.stringify({ error: 'not_found' }), { status: 404 })
     const value = routes[key]
-    const out = typeof value === 'function' ? (value as Handler)(url, init) : { body: value }
+    const isResponseSpec = (v: unknown): v is { status: number; body: unknown } =>
+      !!v && typeof v === 'object' && 'status' in v && 'body' in v
+    const out = typeof value === 'function'
+      ? (value as Handler)(url, init)
+      : isResponseSpec(value) ? value : { body: value }
     return new Response(JSON.stringify(out?.body ?? {}), {
       status: out?.status ?? 200,
       headers: { 'Content-Type': 'application/json' },

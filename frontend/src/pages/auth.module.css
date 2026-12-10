@@ -1,0 +1,126 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px var(--gutter) calc(32px + env(safe-area-inset-bottom));
+}
+
+.card {
+  width: 100%;
+  max-width: 360px;
+  display: grid;
+  gap: 28px;
+}
+
+.brand {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.logo {
+  width: 132px;
+  height: auto;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.5));
+}
+
+.wordmark {
+  font-family: var(--font-mark);
+  font-weight: 400;
+  font-size: 30px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.wordmark span {
+  color: var(--brass);
+}
+
+.lede {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field input {
+  height: 48px;
+  padding: 0 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-size: 16px;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.field input:hover {
+  border-color: var(--line-strong);
+}
+
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px rgba(217, 180, 90, 0.18);
+}
+
+.error {
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.submit {
+  height: 50px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--brass);
+  color: var(--ticket-ink);
+  font-weight: 800;
+  font-size: 16px;
+  transition: filter 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.submit:disabled {
+  opacity: 0.55;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.link {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+  justify-self: center;
+  padding: 8px;
+}
