@@ -8,12 +8,12 @@
   border-radius: var(--r-sm);
 }
 
-/* notches on the perforation line above the footer */
-.ticket::before,
-.ticket::after {
+/* notches sit on the footer's dashed line itself, so they stay put however tall the footer wraps */
+.foot::before,
+.foot::after {
   content: '';
   position: absolute;
-  bottom: 40px;
+  top: -7.5px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -21,8 +21,9 @@
   border: 1px solid var(--line);
 }
 
-.ticket::before { left: -7px; clip-path: inset(0 0 0 50%); }
-.ticket::after { right: -7px; clip-path: inset(0 50% 0 0); }
+/* the footer starts 16px in from the ticket's padding edge; centre each notch on the ticket's border */
+.foot::before { left: -23px; clip-path: inset(0 0 0 50%); }
+.foot::after { right: -23px; clip-path: inset(0 50% 0 0); }
 
 .main {
   min-width: 0;
@@ -67,6 +68,7 @@
 }
 
 .foot {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
