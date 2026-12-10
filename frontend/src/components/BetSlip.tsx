@@ -56,18 +56,22 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
     })
     stubRef.current!.style.visibility = 'hidden'
     document.body.appendChild(ghost)
-    const dx = target.left - from.left
-    const dy = target.top - from.top
-    const sx = target.width / from.width
-    const sy = target.height / from.height
+    // one uniform scale keeps the ticket's lettering and flap digits in proportion; land centred on the slip stub
+    const scale = Math.min(target.width / from.width, target.height / from.height)
+    const dx = target.left + (target.width - from.width * scale) / 2 - from.left
+    const dy = target.top + (target.height - from.height * scale) / 2 - from.top
+    const mid = (1 + scale) / 2
     const anim = ghost.animate?.(
       [
-        { transform: 'none', offset: 0 },
-        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 24}px) rotate(-3deg) scale(${(1 + sx) / 2}, ${(1 + sy) / 2})`, offset: 0.55 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, offset: 1 },
+        { transform: 'none', opacity: 1, offset: 0 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 24}px) rotate(-3deg) scale(${mid})`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 1, offset: 0.85 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0, offset: 1 },
       ],
-      { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+      { duration: 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     )
+    // cross-fade: the slip's own stub appears under the landing ticket
+    window.setTimeout(() => { if (stubRef.current) stubRef.current.style.visibility = '' }, 400)
     const cleanup = () => {
       ghost.remove()
       if (stubRef.current) stubRef.current.style.visibility = ''
