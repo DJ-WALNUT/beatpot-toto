@@ -131,7 +131,9 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
   const onStep = (n: number) => Math.floor(n / step) * step
   // + adds up to the max stake; − steps down but never below the minimum stake
   const bump = (n: number) => setRaw(String(n > 0 ? Math.min(max, current + n) : Math.max(min, current + n)))
-  const portion = (share: number) => setRaw(String(Math.max(0, onStep(Math.min(max, balance * share)))))
+  const allIn = () => setRaw(String(Math.max(0, onStep(Math.min(max, balance)))))
+  // 1/2 halves the stake already entered (on the step, never below the minimum)
+  const halve = () => setRaw(String(Math.max(min, onStep(current / 2))))
 
   return (
     <section className={`${styles.slip} ${tearing ? styles.tearing : ''}`} role="region" aria-label="베팅 슬립">
@@ -161,11 +163,11 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
           {QUICK.map((n) => (
             <button key={n} type="button" onClick={() => bump(n)}>+{formatNumber(n)}</button>
           ))}
-          <button type="button" onClick={() => portion(1)}>최대</button>
+          <button type="button" onClick={allIn}>최대</button>
           {QUICK.map((n) => (
             <button key={-n} type="button" className={styles.minus} onClick={() => bump(-n)}>-{formatNumber(n)}</button>
           ))}
-          <button type="button" className={styles.minus} onClick={() => portion(0.5)}>1/2</button>
+          <button type="button" className={styles.minus} onClick={halve}>1/2</button>
         </div>
 
         <dl className={styles.sums}>
