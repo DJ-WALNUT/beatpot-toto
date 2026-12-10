@@ -1,0 +1,103 @@
+from datetime import datetime
+
+import pytest
+import requests
+
+from app.extensions import db
+from app.models import Match, ScheduleCache, ScrapeStatus, Standing
+from app.services import sync
+from tests.helpers import make_fake_fetch
+
+NOW = datetime(2026, 12, 10, 0, 0)
+
+
+@pytest.fixture
+def fake_fetch(monkeypatch):
+    monkeypatch.setattr(sync, "fetch_html", make_fake_fetch())
+
+
+def _sdvx4():
+    return Match.query.filter_by(game_type="sdvx", phase="regular", number=4).one()
+
+
+def test_sync_creates_matches(app, fake_fetch):
+    summary = sync.sync_official(NOW)
+    assert "error" not in summary
+    m = _sdvx4()
+    assert m.status == "open"
+    assert m.n_battles == 3
+    assert m.closes_at == datetime(2026, 12, 16, 11, 0)
+    assert m.battles[1].players_a == ["#. ZEBI", "INF."]
+    assert m.team_a.name == "GAME PANIC"
+    assert m.official_url.endswith("/game/regular/1216.html#tab2")
+    assert Standing.query.count() == 3
+
+
+def test_sync_records_results_on_past_match(app, fake_fetch):
+    sync.sync_official(NOW)
+    ddr3 = Match.query.filter_by(game_type="ddr", phase="regular", number=3).one()
+    assert ddr3.status == "scheduled"  # never opened in this DB
+    assert (ddr3.team_points_a, ddr3.team_points_b, ddr3.result) == (12, 9, "a")
+    assert [b.result for b in ddr3.battles] == ["b", "a", "a"]
+    assert all(b.played for b in ddr3.battles)
+
+
+def test_sync_page_errors_are_recorded_not_fatal(app, fake_fetch):
+    summary = sync.sync_official(NOW)
+    status = db.session.get(ScrapeStatus, "official")
+    assert status.last_success_at == NOW
+    assert "1125.html" in status.last_error
+    assert len(summary["page_errors"]) == 2
+
+
+def test_sync_does_not_open_past_deadline(app, fake_fetch):
+    sync.sync_official(datetime(2026, 12, 17))
+    assert _sdvx4().status == "scheduled"
+
+
+def test_sync_twice_idempotent(app, fake_fetch):
+    sync.sync_official(NOW)
+    count = Match.query.count()
+    sync.sync_official(NOW)
+    assert Match.query.count() == count
+    assert _sdvx4().status == "open"
+
+
+def test_sync_never_reopens_closed(app, fake_fetch):
+    sync.sync_official(NOW)
+    m = _sdvx4()
+    m.status = "closed"
+    db.session.commit()
+    sync.sync_official(NOW)
+    assert _sdvx4().status == "closed"
+
+
+def test_sync_private_sets_pools(app, fake_fetch):
+    sync.sync_official(NOW)
+    sync.sync_private(NOW)
+    m = _sdvx4()
+    assert m.ext_pools["team"] == {"a": 900, "draw": 300, "b": 400}
+    assert m.ext_fetched_at == NOW
+    assert db.session.get(ScheduleCache, 1).rows
+
+
+def test_sync_private_empty_keeps_pools(app, monkeypatch):
+    monkeypatch.setattr(sync, "fetch_html", make_fake_fetch())
+    sync.sync_official(NOW)
+    sync.sync_private(NOW)
+    monkeypatch.setattr(sync, "fetch_html", make_fake_fetch({"bpl-predict.vercel.app/": "<html></html>"}))
+    sync.sync_private(datetime(2026, 12, 10, 1))
+    m = _sdvx4()
+    assert m.ext_pools["team"] == {"a": 900, "draw": 300, "b": 400}
+    assert m.ext_fetched_at == NOW
+    assert db.session.get(ScrapeStatus, "private").last_error == "empty_parse"
+
+
+def test_sync_official_error_recorded(app, monkeypatch):
+    monkeypatch.setattr(sync, "fetch_html",
+                        make_fake_fetch({"season6/index.html": requests.ConnectionError("down")}))
+    summary = sync.sync_official(NOW)
+    assert "error" in summary
+    status = db.session.get(ScrapeStatus, "official")
+    assert "down" in status.last_error and status.last_success_at is None
+    assert Match.query.count() == 0
