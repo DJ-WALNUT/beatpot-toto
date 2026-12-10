@@ -45,4 +45,4 @@ export function detail(over: Partial<MatchSummary> = {}, oddsOver: Partial<Match
   }
 }
 
-export const CONFIG = { min_stake: 100, max_stake: 5000, stake_step: 100 }
+export const CONFIG = { min_stake: 100, max_stake: 5000, stake_step: 100, close_offset_minutes: 0 }

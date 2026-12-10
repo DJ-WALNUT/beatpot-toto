@@ -199,7 +199,7 @@ def sync_official(now: datetime) -> dict:
     return {"matches": synced, "page_errors": page_errors}
 
 
-def sync_private(now: datetime) -> dict:
+def sync_private(now: datetime, with_history: bool = True) -> dict:
     url = str(get_setting("private_base_url"))
     try:
         data = parse_private_index(_fetch(url))
@@ -227,15 +227,20 @@ def sync_private(now: datetime) -> dict:
         cache = db.session.get(ScheduleCache, 1) or ScheduleCache(id=1)
         cache.rows, cache.fetched_at = data.schedule, now
         db.session.add(cache)
-        if any(m.get("first") or m.get("top4") for m in data.outright.values()):
-            _store_cache("outright", data.outright, now)
+        outright = {g: m for g, m in data.outright.items() if m.get("first") or m.get("top4")}
+        if outright:
+            _merge_cache("outright", outright, now)
         ranking = {
             game: {"phase": data.matches[game].phase, "number": data.matches[game].number, "ranking": rows}
             for game, rows in data.exacta_ranking.items() if rows and game in data.matches
         }
         if ranking:
-            _store_cache("exacta_ranking", ranking, now)
+            _merge_cache("exacta_ranking", ranking, now)
         db.session.commit()
+
+    if not with_history:  # the pre-close tick only needs fresh pools; skip the slower history page
+        _record("private", now, success=True, error=None)
+        return {"updated": updated}
 
     # crowd stats of finished matches: display only, so a failure here never fails the sync
     try:
@@ -251,6 +256,13 @@ def sync_private(now: datetime) -> dict:
 
     _record("private", now, success=True, error=None)
     return {"updated": updated}
+
+
+def _merge_cache(key: str, per_game: dict, now: datetime) -> None:
+    """Update only the games this parse produced; a game missing for one sync keeps its last good entry."""
+    row = db.session.get(PrivateCache, key)
+    merged = {**(row.data if row else {}), **per_game}
+    _store_cache(key, merged, now)
 
 
 def _store_cache(key: str, data, now: datetime) -> None:

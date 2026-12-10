@@ -82,6 +82,7 @@ def public_config():
         "min_stake": int(get_setting("min_stake")),
         "max_stake": int(get_setting("max_stake")),
         "stake_step": int(get_setting("stake_step")),
+        "close_offset_minutes": int(get_setting("close_offset_minutes")),
     })
 
 

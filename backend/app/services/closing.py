@@ -35,5 +35,5 @@ def tick(now: datetime) -> None:
     stale = any(m.ext_fetched_at is None or now - m.ext_fetched_at > FRESH_FOR for m in closing_soon)
     db.session.rollback()  # end the read transaction before a network fetch
     if stale:
-        sync_private(now)
+        sync_private(now, with_history=False)
     close_due_matches(now)

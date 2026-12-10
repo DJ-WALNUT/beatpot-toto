@@ -59,7 +59,7 @@ def test_public_config(client):
     from app.settings_store import update_settings
     u = make_user("alice")
     assert client.get("/api/config").status_code == 401
-    assert client.get("/api/config", headers=auth_header(u)).get_json() == {"min_stake": 100, "max_stake": 5000, "stake_step": 100}
+    assert client.get("/api/config", headers=auth_header(u)).get_json() == {"min_stake": 100, "max_stake": 5000, "stake_step": 100, "close_offset_minutes": 0}
     update_settings({"min_stake": 200})
     assert client.get("/api/config", headers=auth_header(u)).get_json()["min_stake"] == 200
 

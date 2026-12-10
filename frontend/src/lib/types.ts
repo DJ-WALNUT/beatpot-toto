@@ -90,6 +90,7 @@ export interface PublicConfig {
   min_stake: number
   max_stake: number
   stake_step: number
+  close_offset_minutes?: number
 }
 
 export interface RankingRow {

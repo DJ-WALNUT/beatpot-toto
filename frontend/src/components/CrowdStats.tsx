@@ -28,9 +28,9 @@ export default function CrowdStats({ match, stats }: { match: MatchDetail; stats
             {stats.team.odds && <span className={styles.odds}>{formatOdds(stats.team.odds)}</span>}
           </dd>
         </div>
-        {stats.battles.map((b) => (
-          <div key={b.order}>
-            <dt>{battleLabel(b.order)} 단승</dt>
+        {stats.battles.map((b, i) => (
+          <div key={`${b.order ?? 'x'}-${i}`}>
+            <dt>{b.order ? battleLabel(b.order) : `${i + 1}번째`} 단승</dt>
             <dd>
               <span>{hits(b.total_votes, b.correct)}</span>
               {b.odds && <span className={styles.odds}>{formatOdds(b.odds)}</span>}
@@ -52,7 +52,7 @@ export default function CrowdStats({ match, stats }: { match: MatchDetail; stats
           <p className={styles.phase}>연승식 인기 조합</p>
           <ol className={styles.rank}>
             {stats.exacta.combos.map((c, i) => (
-              <li key={c.picks.join('/')} className={`${styles.rankRow} ${c.is_winner ? styles.winnerRow : ''}`}>
+              <li key={`${c.picks.join('/')}-${i}`} className={`${styles.rankRow} ${c.is_winner ? styles.winnerRow : ''}`}>
                 <span className={styles.pos}>{i + 1}</span>
                 <span className={styles.chips}>{c.picks.map(pick)}</span>
                 <span className={styles.votes}>{c.votes}명{c.is_winner ? ' · 적중' : ''}</span>

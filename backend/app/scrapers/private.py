@@ -113,29 +113,41 @@ def parse_private_index(html: str) -> PrivateData:
                 parsed = _parse_heading(headings[0])
                 if parsed is not None:
                     matches[game_type] = parsed
+        outright, ranking = _extras(payload, props)
+        return PrivateData(matches=matches, schedule=_schedule(payload), outright=outright, exacta_ranking=ranking)
+    except Exception:  # structure changed: degrade to "no data", never crash the sync
+        log.exception("bpl-predict parse failed")
+        return PrivateData()
+
+
+def _extras(payload: str, props: dict) -> tuple[dict, dict]:
+    """Display-only extras. Isolated: a shape change here must never cost the core pools."""
+    try:
         directory = team_directory(payload)
         outright, ranking = {}, {}
         for game_type in GAME_TYPES:
             game = (props.get("games") or {}).get(game_type)
             headings = game.get("headings") if isinstance(game, dict) else None
             if headings and isinstance(headings[0], dict):
-                rows = (headings[0].get("voting") or {}).get("exactaRanking") or []
+                voting = headings[0].get("voting")
+                rows = (voting.get("exactaRanking") if isinstance(voting, dict) else None) or []
                 ranking[game_type] = [
                     {"picks": list(r["picks"]), "odds": float(r["odds"])}
                     for r in rows if isinstance(r, dict) and isinstance(r.get("picks"), list) and isinstance(r.get("odds"), (int, float))
                 ]
         regular = _object_at(payload, '"regular":{"games"', '"regular":')
+        games = (regular or {}).get("games")
         for game_type in GAME_TYPES:
-            markets = ((regular or {}).get("games") or {}).get(game_type)
+            markets = games.get(game_type) if isinstance(games, dict) else None
             if isinstance(markets, dict):
                 outright[game_type] = {
                     "first": _market(markets.get("regular_first"), directory),
                     "top4": _market(markets.get("regular_top4"), directory),
                 }
-        return PrivateData(matches=matches, schedule=_schedule(payload), outright=outright, exacta_ranking=ranking)
-    except Exception:  # structure changed: degrade to "no data", never crash the sync
-        log.exception("bpl-predict parse failed")
-        return PrivateData()
+        return outright, ranking
+    except Exception:
+        log.exception("bpl-predict extras parse failed")
+        return {}, {}
 
 
 # --- standings predictions, team directory, history -------------------------
@@ -170,8 +182,8 @@ def _market(raw, directory: dict):
     if not isinstance(raw, dict) or not isinstance(raw.get("current"), dict):
         return None
     cur = raw["current"]
-    odds = cur.get("odds") or {}
-    pool = cur.get("pool") or {}
+    odds = cur.get("odds") if isinstance(cur.get("odds"), dict) else {}
+    pool = cur.get("pool") if isinstance(cur.get("pool"), dict) else {}
     options = []
     for key, value in odds.items():
         if not isinstance(value, (int, float)):

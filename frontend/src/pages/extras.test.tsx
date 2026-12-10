@@ -134,3 +134,22 @@ test('guide page explains the rules with live stake limits', async () => {
   }
   expect(await screen.findByText(/200pt부터 3,000pt까지, 100pt 단위/)).toBeInTheDocument()
 })
+
+test('guide states the real refund and close rules', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes({ '/api/config': { min_stake: 100, max_stake: 5000, stake_step: 100, close_offset_minutes: 10 } })))
+  renderWithProviders(<App />, { route: '/guide' })
+  expect(await screen.findByText(/경기 시작 10분 전에 닫혀요/)).toBeInTheDocument()
+  expect(screen.getByText(/매치가 늘어나면 처음 정해진 매치까지만으로 판정해요/)).toBeInTheDocument()
+  expect(screen.getByText(/동점이면 조정 포인트가 많은 쪽이 위예요/)).toBeInTheDocument()
+})
+
+test('predictions tabs control a labelled tabpanel', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes()))
+  renderWithProviders(<App />, { route: '/' })
+  const panel = await screen.findByRole('region', { name: '순위 예상' })
+  const tab = await within(panel).findByRole('tab', { name: '정규 1위' })
+  const tabpanel = within(panel).getByRole('tabpanel')
+  expect(tab).toHaveAttribute('aria-controls', tabpanel.id)
+})

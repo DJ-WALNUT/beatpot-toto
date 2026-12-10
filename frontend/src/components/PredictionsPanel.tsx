@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState, type KeyboardEvent } from 'react'
 
 import { api } from '../lib/api'
 import { readableOn } from '../lib/domain'
@@ -21,22 +21,27 @@ function PhaseLine({ market }: { market: PredictionMarket }) {
 /** bpl-predict's standings predictions (regular 1st, top-4 teams). Reference only: no betting here. */
 export default function PredictionsPanel({ game }: { game: GameType }) {
   const [tab, setTab] = useState<'first' | 'top4'>('first')
+  const panelId = useId()
   const query = useQuery({ queryKey: ['predictions', game], queryFn: () => api.predictions(game), staleTime: 5 * 60_000 })
   const data = query.data
   if (!data || (!data.first && !data.top4)) return null
   const active = tab === 'first' ? data.first ?? data.top4 : data.top4 ?? data.first
   const showing = active === data.first ? 'first' : 'top4'
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && data.first && data.top4) setTab(showing === 'first' ? 'top4' : 'first')
+  }
 
   return (
     <Panel title="순위 예상" aside={<span className={styles.source}>BPL Predict 기준</span>}>
-      <div className={styles.tabs} role="tablist" aria-label="순위 예상 종류">
+      <div className={styles.tabs} role="tablist" aria-label="순위 예상 종류" onKeyDown={onKey}>
         {data.first && (
-          <button type="button" role="tab" aria-selected={showing === 'first'} onClick={() => setTab('first')}>정규 1위</button>
+          <button type="button" role="tab" aria-selected={showing === 'first'} aria-controls={panelId} tabIndex={showing === 'first' ? 0 : -1} onClick={() => setTab('first')}>정규 1위</button>
         )}
         {data.top4 && (
-          <button type="button" role="tab" aria-selected={showing === 'top4'} onClick={() => setTab('top4')}>통과 4팀</button>
+          <button type="button" role="tab" aria-selected={showing === 'top4'} aria-controls={panelId} tabIndex={showing === 'top4' ? 0 : -1} onClick={() => setTab('top4')}>통과 4팀</button>
         )}
       </div>
+      <div role="tabpanel" id={panelId} aria-label={showing === 'first' ? '정규 1위' : '통과 4팀'}>
       {active && <PhaseLine market={active} />}
       {active && showing === 'first' && (
         <ul className={styles.first}>
@@ -69,6 +74,7 @@ export default function PredictionsPanel({ game }: { game: GameType }) {
           ))}
         </ol>
       )}
+      </div>
       <p className={styles.note}>참고용이에요. 이 앱에서는 순위 예상에 걸 수 없어요.</p>
     </Panel>
   )

@@ -36,7 +36,7 @@ def test_close_ignores_future_matches(app):
 
 def test_tick_refreshes_private_before_close(app, monkeypatch):
     calls = []
-    monkeypatch.setattr(closing, "sync_private", lambda now: calls.append(now) or {})
+    monkeypatch.setattr(closing, "sync_private", lambda now, **kw: calls.append(now) or {})
     m = make_open_match(NOW)
     tick(m.closes_at - timedelta(minutes=1))
     assert len(calls) == 1
@@ -46,7 +46,7 @@ def test_tick_refreshes_private_before_close(app, monkeypatch):
 
 def test_tick_skips_private_when_fresh(app, monkeypatch):
     calls = []
-    monkeypatch.setattr(closing, "sync_private", lambda now: calls.append(now) or {})
+    monkeypatch.setattr(closing, "sync_private", lambda now, **kw: calls.append(now) or {})
     m = make_open_match(NOW)
     m.ext_fetched_at = m.closes_at - timedelta(seconds=90)
     db.session.commit()
