@@ -44,7 +44,7 @@ export default function HomePage() {
                       <b style={{ color: teamColor(m.team_b.slug) }}>{m.team_b.name}</b>
                     </span>
                     <span className={styles.when}>{formatKst(m.starts_at)}</span>
-                    <StatusTag status={m.status} />
+                    <StatusTag status={m.status} result={m.result} />
                   </Link>
                 </li>
               ))}

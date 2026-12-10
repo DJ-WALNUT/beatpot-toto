@@ -113,7 +113,7 @@ function MatchItem({ match }: { match: AdminMatch }) {
     <li className={styles.item}>
       <div className={styles.itemHead}>
         <span className={styles.itemTitle}>제{match.number}경기 · {match.team_a.name} vs {match.team_b.name}</span>
-        <StatusTag status={match.status} />
+        <StatusTag status={match.status} result={match.result} />
       </div>
       <p className={styles.meta}>
         {formatKst(match.starts_at)} 시작 · 베팅 {match.bet_count}장 · 사설 데이터 {match.ext_fetched_at ? formatKst(match.ext_fetched_at) : '없음'}

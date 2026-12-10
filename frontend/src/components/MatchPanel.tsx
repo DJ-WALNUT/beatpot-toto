@@ -34,6 +34,8 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
 
   const open = match.status === 'open' && Date.parse(match.closes_at) > now.getTime()
   const closed = !open
+  /** a match that never opened (lineup pending, or finished before this group tracked it) has no market */
+  const bettable = match.status !== 'scheduled'
 
   useEffect(() => {
     setPick(null)
@@ -86,7 +88,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
             제{match.number}경기 <small>{PHASES[match.phase] ?? match.phase}</small>
           </span>
         }
-        aside={<StatusTag status={match.status} />}
+        aside={<StatusTag status={match.status} result={match.result} />}
       >
         <p className={`${styles.timeline} ${open ? styles.live : ''}`}>
           <span className="num">{timeline}</span>
@@ -117,8 +119,15 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
           </div>
         </div>
 
-        <PoolBar odds={teamOdds} teamA={match.team_a} teamB={match.team_b} />
+        {bettable && <PoolBar odds={teamOdds} teamA={match.team_a} teamB={match.team_b} />}
 
+        {!bettable && (
+          <p className={styles.notice}>
+            {match.result ? '이 경기는 베팅이 열리지 않았어요' : '공식 사이트에 대진이 올라오면 베팅이 열려요'}
+          </p>
+        )}
+
+        {bettable && (<>
         <div className={styles.sectionHead}>
           <h3>팀 승리</h3>
           <span>{oddsFinal || closed ? '확정 배당' : '예상 배당'}</span>
@@ -140,9 +149,10 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
             />
           ))}
         </div>
+        </>)}
 
         <div className={styles.sectionHead}>
-          <h3>매치별 단승</h3>
+          <h3>{bettable ? '매치별 단승' : '매치'}</h3>
           <span>{match.battles.length}매치</span>
         </div>
         <div>
@@ -155,12 +165,13 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
               trends={trends}
               selected={pick?.market === `battle:${b.order}` ? pick.selection : null}
               closed={closed}
+              showStubs={bettable}
               onSelect={(o) => choose(`battle:${b.order}`, o)}
             />
           ))}
         </div>
 
-        {match.battles.length > 0 && (
+        {bettable && match.battles.length > 0 && (
           <>
             <div className={styles.sectionHead}>
               <h3>연승식</h3>

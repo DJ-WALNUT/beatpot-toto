@@ -13,4 +13,5 @@
 .scheduled { background: var(--panel-2); color: var(--muted); }
 .closed { background: var(--ink); color: var(--ticket-ink); }
 .settled { background: color-mix(in srgb, var(--ok) 22%, var(--panel)); color: var(--ok); }
+.ended { background: var(--panel-2); color: var(--ink); }
 .void { background: color-mix(in srgb, var(--danger) 22%, var(--panel)); color: var(--danger); }

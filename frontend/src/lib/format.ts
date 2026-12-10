@@ -50,3 +50,12 @@ export function countdown(iso: string, now: Date = new Date()): string {
   const clock = `${pad(h)}:${pad(m)}:${pad(s)}`
   return days > 0 ? `${days}일 ${clock}` : clock
 }
+
+const JP_WEEKDAYS: Record<string, string> = { 日: '일', 月: '월', 火: '화', 水: '수', 木: '목', 金: '금', 土: '토' }
+
+/** "12月23日(水)" (bpl-predict schedule) -> "12월 23일(수)". */
+export function koreanDate(jp: string): string {
+  return jp
+    .replace(/(\d+)月(\d+)日/, '$1월 $2일')
+    .replace(/\((.)\)/, (_, d: string) => `(${JP_WEEKDAYS[d] ?? d})`)
+}

@@ -7,7 +7,7 @@ import Panel from '../components/Panel'
 import StatusTag from '../components/StatusTag'
 import { api } from '../lib/api'
 import { teamColor } from '../lib/domain'
-import { formatKst } from '../lib/format'
+import { formatKst, koreanDate } from '../lib/format'
 import { useMatches, useStandings } from '../lib/matches'
 import styles from './ResultsPage.module.css'
 
@@ -42,7 +42,7 @@ export default function ResultsPage() {
                     </span>
                     <b className={m.result === 'b' ? styles.win : ''} style={{ color: teamColor(m.team_b.slug) }}>{m.team_b.name}</b>
                   </span>
-                  <StatusTag status={m.status} />
+                  <StatusTag status={m.status} result={m.result} />
                 </Link>
               </li>
             ))}
@@ -73,7 +73,7 @@ export default function ResultsPage() {
               <ul className={styles.schedule}>
                 {schedule.data.rows.map((r) => (
                   <li key={`${r.phase}-${r.num}`}>
-                    <span className={styles.no}>{r.num}경기 · {r.date}</span>
+                    <span className={styles.when}>제{r.num}경기 · {koreanDate(r.date)}</span>
                     <span>
                       <b style={{ color: r.teamA.color }}>{r.teamA.name}</b>
                       <i className={styles.vs}>vs</i>

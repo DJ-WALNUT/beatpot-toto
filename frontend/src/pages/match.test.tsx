@@ -66,3 +66,12 @@ test('unknown match shows a not-found state', async () => {
   renderWithProviders(<App />, { route: '/matches/99' })
   expect(await screen.findByText('경기를 찾을 수 없어요')).toBeInTheDocument()
 })
+
+test('a match that is not open for betting shows no ticket stubs', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes({ '/api/matches/4': detail({ status: 'scheduled', result: 'b', team_points: { a: 2, b: 12 } }) })))
+  renderWithProviders(<App />, { route: '/matches/4' })
+  expect(await screen.findByText('이 경기는 베팅이 열리지 않았어요')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /GAME PANIC 승리/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: '연승식' })).not.toBeInTheDocument()
+})

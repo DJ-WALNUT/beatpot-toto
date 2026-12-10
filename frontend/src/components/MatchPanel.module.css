@@ -161,3 +161,12 @@
     animation: none;
   }
 }
+
+.notice {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: 14px;
+}

@@ -13,10 +13,11 @@ interface Props {
   trends: TrendMap
   selected: string | null
   closed: boolean
+  showStubs?: boolean
   onSelect: (selection: Outcome) => void
 }
 
-export default function BattleRow({ battle, match, odds = {}, trends, selected, closed, onSelect }: Props) {
+export default function BattleRow({ battle, match, odds = {}, trends, selected, closed, showStubs = true, onSelect }: Props) {
   const market = `battle:${battle.order}`
   const shares = impliedShares(odds, OUTCOMES)
   const sideA = battle.players_a.join(' · ')
@@ -44,7 +45,7 @@ export default function BattleRow({ battle, match, odds = {}, trends, selected, 
         <span className={styles.vs}>vs</span>
         <span className={battle.result === 'b' ? styles.winner : ''} style={{ color: teamColor(match.team_b.slug) }}>{sideB}</span>
       </div>
-      <div className={styles.stubs}>
+      {showStubs && <div className={styles.stubs}>
         {OUTCOMES.map((o, i) => (
           <TicketStub
             key={o}
@@ -61,7 +62,7 @@ export default function BattleRow({ battle, match, odds = {}, trends, selected, 
             onSelect={() => onSelect(o)}
           />
         ))}
-      </div>
+      </div>}
     </div>
   )
 }

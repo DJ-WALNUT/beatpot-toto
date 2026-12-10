@@ -172,3 +172,9 @@
     align-items: start;
   }
 }
+
+.when {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}

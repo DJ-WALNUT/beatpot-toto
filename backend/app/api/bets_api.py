@@ -4,7 +4,7 @@ from ..auth import error, login_required
 from ..extensions import db
 from ..models import Bet
 from ..services.betting import BetError, cancel_bet, place_bet
-from .serializers import bet_dict, match_summary
+from .serializers import bet_dict, match_detail
 
 bp = Blueprint("bets_api", __name__, url_prefix="/api")
 
@@ -39,4 +39,4 @@ def delete_bet(bet_id: int):
 @login_required
 def my_bets():
     bets = Bet.query.filter_by(user_id=g.user.id).order_by(Bet.id.desc()).all()
-    return jsonify({"bets": [{**bet_dict(b), "match": match_summary(b.match)} for b in bets]})
+    return jsonify({"bets": [{**bet_dict(b), "match": match_detail(b.match)} for b in bets]})

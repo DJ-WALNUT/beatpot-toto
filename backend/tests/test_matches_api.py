@@ -62,3 +62,13 @@ def test_public_config(client):
     assert client.get("/api/config", headers=auth_header(u)).get_json() == {"min_stake": 100, "max_stake": 5000}
     update_settings({"min_stake": 200})
     assert client.get("/api/config", headers=auth_header(u)).get_json()["min_stake"] == 200
+
+
+def test_my_bets_include_battles(client, monkeypatch):
+    from app.services import betting as betting_service
+    monkeypatch.setattr(betting_service, "utcnow", lambda: NOW)
+    u = make_user("alice")
+    m = make_open_match(NOW)
+    client.post("/api/bets", headers=auth_header(u), json={"match_id": m.id, "market": "battle:1", "selection": "a", "stake": 500})
+    mine = client.get("/api/bets/me", headers=auth_header(u)).get_json()["bets"]
+    assert mine[0]["match"]["battles"][0]["players_a"] == ["A1"]

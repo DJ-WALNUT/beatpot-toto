@@ -82,7 +82,7 @@ export interface Bet {
 }
 
 export interface BetWithMatch extends Bet {
-  match: MatchSummary
+  match: MatchDetail
 }
 
 export interface PublicConfig {

@@ -62,3 +62,15 @@ test('results lists settled matches newest first', async () => {
   const links = await screen.findAllByRole('link', { name: /제\d경기/ })
   expect(links.map((l) => l.textContent)).toEqual([expect.stringContaining('제3경기'), expect.stringContaining('제1경기')])
 })
+
+test('a finished match that never opened reads 종료, not 예정', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes({
+    '/api/matches': { matches: [summary({ id: 1, number: 1, status: 'scheduled', starts_at: '2026-11-25T11:00:00Z', team_points: { a: 2, b: 12 }, result: 'b' })] },
+    '/api/schedule': { rows: [], fetched_at: null },
+  })))
+  renderWithProviders(<App />, { route: '/results' })
+  const link = await screen.findByRole('link', { name: /제1경기/ })
+  expect(within(link).getByText('종료')).toBeInTheDocument()
+  expect(within(link).queryByText('예정')).not.toBeInTheDocument()
+})

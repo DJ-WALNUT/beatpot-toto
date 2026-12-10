@@ -79,3 +79,9 @@ test('battle selections name the players, not the team', () => {
   expect(selectionLabel('battle:1', 'a', withBattles)).toBe('RAY')
   expect(selectionLabel('battle:1', 'draw', withBattles)).toBe('무승부')
 })
+
+test('japanese schedule dates read in korean', async () => {
+  const { koreanDate } = await import('./format')
+  expect(koreanDate('12月23日(水)')).toBe('12월 23일(수)')
+  expect(koreanDate('1月11日(月)')).toBe('1월 11일(월)')
+})
