@@ -25,9 +25,9 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     def health():
         return jsonify({"status": "ok"})
 
-    from .api import admin_api, auth_api
-    app.register_blueprint(auth_api.bp)
-    app.register_blueprint(admin_api.bp)
+    from .api import admin_api, auth_api, bets_api, matches_api
+    for module in (auth_api, admin_api, matches_api, bets_api):
+        app.register_blueprint(module.bp)
 
     with app.app_context():
         db.create_all()

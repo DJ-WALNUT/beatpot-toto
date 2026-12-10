@@ -13,6 +13,27 @@ ROUTES = {
 }
 
 
+def make_open_match(now, *, game_type="sdvx", number=4, n_battles=3, status="open", ext_pools=None):
+    """Insert two teams and an open match with n battles closing one hour after `now`."""
+    from datetime import timedelta
+
+    from app.extensions import db
+    from app.models import Battle, Match, Team
+
+    a = Team.query.filter_by(slug="gp").first() or Team(slug="gp", name="GAME PANIC", css_class="team-gp")
+    b = Team.query.filter_by(slug="r1").first() or Team(slug="r1", name="ROUND1", css_class="team-r1")
+    db.session.add_all([a, b])
+    db.session.flush()
+    match = Match(game_type=game_type, phase="regular", number=number, starts_at=now + timedelta(hours=1),
+                  closes_at=now + timedelta(hours=1), team_a_id=a.id, team_b_id=b.id, status=status,
+                  n_battles=n_battles, ext_pools=ext_pools or {})
+    for order in range(1, n_battles + 1):
+        match.battles.append(Battle(order=order, label=f"{order}", players_a=[f"A{order}"], players_b=[f"B{order}"]))
+    db.session.add(match)
+    db.session.commit()
+    return match
+
+
 def make_fake_fetch(overrides: dict | None = None, calls: list | None = None):
     """Return a fetch_html replacement serving saved fixtures by URL suffix."""
     routes = {**ROUTES, **(overrides or {})}
