@@ -111,3 +111,10 @@
   text-decoration: line-through;
   text-decoration-color: var(--muted);
 }
+
+.later {
+  font-family: var(--font-ui) !important;
+  font-size: 13px !important;
+  color: var(--muted);
+  letter-spacing: 0 !important;
+}

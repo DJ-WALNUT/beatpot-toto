@@ -40,14 +40,14 @@ export default function BetTicket({ bet, match, context, action, liveOdds }: Pro
         </div>
         <div>
           <dt>{bet.odds !== null ? '확정 배당' : '예상 배당'}</dt>
-          <dd>{odds ? formatOdds(odds) : '—'}</dd>
+          <dd className={odds ? '' : styles.later}>{odds ? formatOdds(odds) : '마감 때 확정'}</dd>
         </div>
         <div>
           <dt>{bet.status === 'won' ? '지급' : settled ? '결과' : bet.status === 'pending' ? '예상 지급' : '돌려받음'}</dt>
           <dd className={styles.pay}>
             {bet.status === 'won' && `+${formatNumber(bet.payout)}pt`}
             {bet.status === 'lost' && '0pt'}
-            {bet.status === 'pending' && (odds ? `${formatNumber(payout(bet.stake, odds))}pt` : '—')}
+            {bet.status === 'pending' && (odds ? `${formatNumber(payout(bet.stake, odds))}pt` : <span className={styles.later}>마감 때 확정</span>)}
             {(bet.status === 'refunded' || bet.status === 'cancelled') && `${formatNumber(bet.stake)}pt`}
           </dd>
         </div>
