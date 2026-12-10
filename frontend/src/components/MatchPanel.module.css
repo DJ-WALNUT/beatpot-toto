@@ -39,7 +39,7 @@
 .teams {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  align-items: center;
+  align-items: start;
   gap: 12px;
   margin: 18px 0 16px;
 }
@@ -53,7 +53,7 @@
 .team strong {
   font-family: var(--font-ui);
   font-weight: 800;
-  font-size: clamp(21px, 6.2vw, 30px);
+  font-size: clamp(17px, 5vw, 30px);
   line-height: 1.05;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
@@ -69,6 +69,7 @@
 }
 
 .vs {
+  align-self: center;
   font-family: var(--font-mark);
   font-size: 15px;
   color: var(--muted);

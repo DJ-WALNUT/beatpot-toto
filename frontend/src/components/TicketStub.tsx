@@ -15,8 +15,8 @@ interface Props {
   trend?: Trend
   won?: boolean
   size?: 'md' | 'sm'
-  /** Receives the stub's on-screen box so the punched ticket can travel into the slip. */
-  onSelect: (from: DOMRect) => void
+  /** Receives the stub element so the punched ticket can travel into the slip. */
+  onSelect: (from: HTMLElement) => void
 }
 
 /** A selectable odds ticket: hairline at rest, punched paper when picked, struck through when closed. */
@@ -30,7 +30,7 @@ export default function TicketStub({ label, name, odds, share, color, selected, 
       aria-pressed={selected}
       aria-label={`${name} ${oddsText}`}
       disabled={closed || !odds}
-      onClick={(e) => onSelect(e.currentTarget.getBoundingClientRect())}
+      onClick={(e) => onSelect(e.currentTarget)}
       style={color ? ({ '--team': color } as React.CSSProperties) : undefined}
     >
       <span className={styles.top}>

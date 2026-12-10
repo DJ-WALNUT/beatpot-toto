@@ -25,7 +25,7 @@ interface Props {
   balance: number
   config: PublicConfig | undefined
   /** where the stub was punched; the paper ticket flies from there into the slip */
-  punchedFrom?: DOMRect | null
+  punchedFrom?: HTMLElement | null
   onClear: () => void
   onPlaced: () => void
   /** lets the panel keep a closed-match message visible after this slip unmounts */
@@ -42,27 +42,36 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
   useLayoutEffect(() => {
     const target = stubRef.current?.getBoundingClientRect()
     if (!punchedFrom || !target || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const ghost = document.createElement('div')
+    const from = punchedFrom.getBoundingClientRect()
+    // the punched ticket itself flies: a clone of the stub, already on paper, lands on the slip and hands over
+    const ghost = punchedFrom.cloneNode(true) as HTMLElement
     ghost.setAttribute('aria-hidden', 'true')
+    ghost.removeAttribute('aria-label')
     Object.assign(ghost.style, {
-      position: 'fixed', left: `${punchedFrom.left}px`, top: `${punchedFrom.top}px`,
-      width: `${punchedFrom.width}px`, height: `${punchedFrom.height}px`,
-      background: 'var(--ticket)', borderRadius: '4px', zIndex: '40', pointerEvents: 'none',
-      transformOrigin: '0 0', boxShadow: '0 10px 24px rgba(0,0,0,0.45)',
+      position: 'fixed', left: `${from.left}px`, top: `${from.top}px`, margin: '0',
+      width: `${from.width}px`, height: `${from.height}px`,
+      background: 'var(--ticket)', color: 'var(--ticket-ink)', borderColor: 'var(--ticket)',
+      zIndex: '40', pointerEvents: 'none', transformOrigin: '0 0', animation: 'none',
+      boxShadow: '0 12px 28px rgba(0,0,0,0.5)',
     })
+    stubRef.current!.style.visibility = 'hidden'
     document.body.appendChild(ghost)
-    const dx = target.left - punchedFrom.left
-    const dy = target.top - punchedFrom.top
-    const sx = target.width / punchedFrom.width
-    const sy = target.height / punchedFrom.height
+    const dx = target.left - from.left
+    const dy = target.top - from.top
+    const sx = target.width / from.width
+    const sy = target.height / from.height
     const anim = ghost.animate?.(
       [
-        { transform: 'none', opacity: 1 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.15 },
+        { transform: 'none', offset: 0 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 24}px) rotate(-3deg) scale(${(1 + sx) / 2}, ${(1 + sy) / 2})`, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, offset: 1 },
       ],
-      { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+      { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     )
-    const cleanup = () => ghost.remove()
+    const cleanup = () => {
+      ghost.remove()
+      if (stubRef.current) stubRef.current.style.visibility = ''
+    }
     if (anim) anim.onfinish = cleanup
     else cleanup()
     return cleanup

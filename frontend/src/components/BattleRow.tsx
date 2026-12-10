@@ -14,7 +14,7 @@ interface Props {
   selected: string | null
   closed: boolean
   showStubs?: boolean
-  onSelect: (selection: Outcome, from: DOMRect) => void
+  onSelect: (selection: Outcome, from: HTMLElement) => void
 }
 
 export default function BattleRow({ battle, match, odds = {}, trends, selected, closed, showStubs = true, onSelect }: Props) {

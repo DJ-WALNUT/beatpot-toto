@@ -29,7 +29,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
   const trends = useOddsTrend(odds)
   const now = useNow()
   const [pick, setPick] = useState<{ market: string; selection: string } | null>(null)
-  const [punchedFrom, setPunchedFrom] = useState<DOMRect | null>(null)
+  const [punchedFrom, setPunchedFrom] = useState<HTMLElement | null>(null)
   const [exacta, setExacta] = useState<(Outcome | null)[]>([])
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null)
 
@@ -49,7 +49,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
     return () => clearTimeout(t)
   }, [toast])
 
-  const choose = (market: string, selection: string, from?: DOMRect) => {
+  const choose = (market: string, selection: string, from?: HTMLElement) => {
     setToast(null)
     setPunchedFrom(from ?? null)
     if (market !== 'exacta') setExacta([])

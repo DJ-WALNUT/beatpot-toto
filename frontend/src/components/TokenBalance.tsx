@@ -8,7 +8,7 @@ export default function TokenBalance({ balance }: { balance: number }) {
       <svg className={styles.coin} viewBox="0 0 20 20" aria-hidden="true">
         <circle cx="10" cy="10" r="9.25" fill="var(--brass)" />
         <circle cx="10" cy="10" r="6.25" fill="none" stroke="var(--ticket-ink)" strokeOpacity="0.45" strokeWidth="1.2" />
-        <path d="M7.4 10h5.2M10 7.4v5.2" stroke="var(--ticket-ink)" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
+        <text x="10" y="13.4" textAnchor="middle" fontFamily="'Alfa Slab One', serif" fontSize="9.5" fill="var(--ticket-ink)" fillOpacity="0.62">B</text>
       </svg>
       <FlapNumber value={formatNumber(balance)} tone="brass" size="sm" />
       <span className={styles.unit} aria-hidden="true">pt</span>
