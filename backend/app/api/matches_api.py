@@ -4,6 +4,7 @@ from ..auth import error, login_required
 from ..extensions import db
 from ..models import Bet, Match, ScheduleCache, Standing
 from ..services.betting import current_odds_for_match
+from ..settings_store import get_setting
 from ..timeutil import iso_z
 from .serializers import bet_dict, match_detail, match_summary
 
@@ -33,6 +34,12 @@ def get_match(match_id: int):
         "ext_fetched_at": iso_z(match.ext_fetched_at),
         "my_bets": [bet_dict(b) for b in my_bets],
     })
+
+
+@bp.get("/config")
+@login_required
+def public_config():
+    return jsonify({"min_stake": int(get_setting("min_stake")), "max_stake": int(get_setting("max_stake"))})
 
 
 @bp.get("/schedule")
