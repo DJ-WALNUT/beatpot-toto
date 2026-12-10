@@ -1,0 +1,6 @@
+# Claude Code skills / local agent config
+.claude/
+.impeccable/
+
+# superpowers scratch workspaces
+.superpowers/
