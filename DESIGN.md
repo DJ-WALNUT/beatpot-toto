@@ -1,5 +1,5 @@
 ---
-name: BEATPOT TOTO
+name: BEATOTOPOT
 description: A friend group's virtual-point prediction board for BPL arcade matches, built like an arcade prize counter.
 colors:
   graphite: "#0e1014"
@@ -121,7 +121,7 @@ components:
     rounded: "{rounded.flap}"
 ---
 
-# Design System: BEATPOT TOTO
+# Design System: BEATOTOPOT
 
 ## Overview
 
@@ -190,7 +190,7 @@ League-fixed: SILK HAT #bfbfbf, APINA VRAMeS #2f59bc, GiGO #4eabda, GAME PANIC #
 - **Body** (400, 15px, 1.5): default text; explanatory copy capped near 60ch.
 - **Label** (700, 12px): market names, stub labels, form labels (600, 13px), nav labels (600, 11px).
 - **Numeral** (Bebas Neue 400, 15-34px, tabular): odds, balance, pool percentages (15px), game tabs (20px, 0.06em), slip stake (24px) and payout (28px), final score (34px).
-- **Wordmark** (Alfa Slab One 400, 18px in the bar, 30px on login): BEATPOT in ink, TOTO in brass.
+- **Wordmark** (Alfa Slab One 400, 18px in the bar, 30px on login): BEA and POT in ink, the middle TOTO in brass (BEA·TOTO·POT); the Korean name 비토토팟 sits under it on the login page in brass Pretendard 800, widely tracked.
 
 ### Named Rules
 **The Every-Number-Is-Bebas Rule.** Points, odds, percentages, scores and ordinals render in Bebas Neue with tabular figures; Korean prose numbers (dates, "0승 1패") stay in Pretendard.

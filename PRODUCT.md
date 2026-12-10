@@ -16,7 +16,7 @@ A small private friend group ("BEATPOT", together since 2019) that follows BEMAN
 
 ## Product Purpose
 
-BEATPOT TOTO lets the group bet **virtual points** on BPL matches across three games (DDR, SDVX, IIDX). The aim is the fun of predicting and the season-end bragging rights. Success means everyone places bets every match week, the odds feel alive, and the group ranking at the end of the regular season (interim announcement) and after the finals (final ranking) is something people talk about.
+BEATOTOPOT (비토토팟) lets the group bet **virtual points** on BPL matches across three games (DDR, SDVX, IIDX). The aim is the fun of predicting and the season-end bragging rights. Success means everyone places bets every match week, the odds feel alive, and the group ranking at the end of the regular season (interim announcement) and after the finals (final ranking) is something people talk about.
 
 ## Positioning
 
@@ -41,7 +41,7 @@ Odds blend the public BPL Predict fan site's betting pools with our own group's 
 
 ## Brand Commitments
 
-- Display name: **BEATPOT TOTO**.
+- Display name: **BEATOTOPOT** (Korean: 비토토팟). Renamed from "BEATPOT TOTO" by the group on 2026-12-11. The repo, container and DB file keep the old `beatpot-toto` slug.
 - Group logo: `asset/Beatpot_Logo_Transparent.png`. It has a red top and blue bottom diamond outline, a heavy slab-serif "BEATPOT" wordmark, a member's face in the background, "SINCE 2019" and the in-joke tagline "IT'S MAS AGAIN...".
 - Parody league logo: `asset/beatpot.png` ("BEATPOT PRO LEAGUE", styled after the BPL logo; the group's own in-joke asset).
 - Voice: an in-group, playful tone between friends.

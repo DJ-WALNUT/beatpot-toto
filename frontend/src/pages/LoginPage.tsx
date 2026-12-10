@@ -34,8 +34,9 @@ export default function LoginPage() {
         <div className={styles.brand}>
           <img className={styles.logo} src="/logo.webp" alt="" width={132} height={151} />
           <h1 className={styles.wordmark}>
-            BEATPOT <span>TOTO</span>
+            BEA<span>TOTO</span>POT
           </h1>
+          <p className={styles.kana}>비토토팟</p>
           <p className={styles.lede}>BPL 경기에 포인트를 걸어보세요. 진짜 돈은 쓰지 않아요.</p>
         </div>
         <form className={styles.form} onSubmit={submit} noValidate>

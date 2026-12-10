@@ -1,6 +1,6 @@
 # beatpot-toto frontend
 
-The BEATPOT TOTO web app (Vite + React + TypeScript). Mobile first, Korean UI.
+The BEATOTOPOT (비토토팟) web app (Vite + React + TypeScript). Mobile first, Korean UI.
 
 ## Local development
 

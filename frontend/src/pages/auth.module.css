@@ -124,3 +124,11 @@
   justify-self: center;
   padding: 8px;
 }
+
+.kana {
+  margin-top: -6px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: var(--brass);
+}

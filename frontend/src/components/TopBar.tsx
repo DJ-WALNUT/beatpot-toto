@@ -21,8 +21,8 @@ export default function TopBar() {
 
   return (
     <header className={styles.bar}>
-      <Link to="/" className={styles.mark} aria-label="BEATPOT TOTO 홈">
-        BEATPOT <span>TOTO</span>
+      <Link to="/" className={styles.mark} aria-label="BEATOTOPOT 홈">
+        BEA<span>TOTO</span>POT
       </Link>
       {user && (
         <div className={styles.right} ref={menuRef}>

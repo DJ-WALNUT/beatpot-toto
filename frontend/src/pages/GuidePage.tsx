@@ -17,7 +17,7 @@ export default function GuidePage() {
     <div className={styles.page}>
       <header className={styles.head}>
         <h1>베팅 가이드</h1>
-        <p>BEATPOT TOTO는 BPL 경기에 가상 포인트를 거는 우리끼리의 토토예요. 진짜 돈은 쓰지 않아요.</p>
+        <p>BEATOTOPOT(비토토팟)은 BPL 경기에 가상 포인트를 거는 우리끼리의 토토예요. 진짜 돈은 쓰지 않아요.</p>
       </header>
 
       <Panel title="베팅 종류">
