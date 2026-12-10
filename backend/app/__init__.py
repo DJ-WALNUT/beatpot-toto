@@ -1,0 +1,30 @@
+from flask import Flask, jsonify
+from flask_cors import CORS
+
+from .config import load_config
+from .extensions import db
+
+
+def create_app(config_overrides: dict | None = None) -> Flask:
+    app = Flask(__name__)
+    app.config.update(load_config())
+    if config_overrides:
+        app.config.update(config_overrides)
+
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}},
+        expose_headers=["Content-Type", "Authorization"],
+        allow_headers=["Content-Type", "Authorization"],
+    )
+
+    db.init_app(app)
+
+    @app.get("/api/health")
+    def health():
+        return jsonify({"status": "ok"})
+
+    with app.app_context():
+        db.create_all()
+
+    return app
