@@ -135,3 +135,39 @@ def test_sync_does_not_hold_write_lock_during_fetch(tmp_path, monkeypatch):
         assert Match.query.count() > 0
         db.engine.dispose()
     assert blocked == []
+
+
+def test_sync_private_stores_extras(app, fake_fetch):
+    from app.models import PrivateCache
+    sync.sync_official(NOW)
+    sync.sync_private(NOW)
+    outright = db.session.get(PrivateCache, "outright").data
+    assert outright["ddr"]["first"]["current"]["stage"] == 2
+    ranking = db.session.get(PrivateCache, "exacta_ranking").data
+    assert ranking["ddr"]["number"] == 4 and ranking["ddr"]["ranking"][0]["odds"] == 3.1
+    history = db.session.get(PrivateCache, "history").data
+    assert history["ddr:regular:3"]["exacta"]["winning_odds"] == 13.43
+
+
+def test_sync_private_empty_keeps_extras(app, monkeypatch):
+    from app.models import PrivateCache
+    monkeypatch.setattr(sync, "fetch_html", make_fake_fetch())
+    sync.sync_official(NOW)
+    sync.sync_private(NOW)
+    monkeypatch.setattr(sync, "fetch_html", make_fake_fetch({
+        "bpl-predict.vercel.app/": "<html></html>",
+        "bpl-predict.vercel.app/history": requests.ConnectionError("down"),
+    }))
+    sync.sync_private(datetime(2026, 12, 10, 1))
+    assert db.session.get(PrivateCache, "outright").data["ddr"]["first"] is not None
+    assert "ddr:regular:3" in db.session.get(PrivateCache, "history").data
+
+
+def test_history_failure_does_not_fail_private_sync(app, monkeypatch):
+    from app.models import PrivateCache
+    monkeypatch.setattr(sync, "fetch_html", make_fake_fetch({"bpl-predict.vercel.app/history": requests.ConnectionError("down")}))
+    sync.sync_official(NOW)
+    summary = sync.sync_private(NOW)
+    assert "error" not in summary
+    assert db.session.get(PrivateCache, "history") is None
+    assert db.session.get(PrivateCache, "outright") is not None

@@ -6,7 +6,7 @@ from urllib.parse import urljoin
 
 from ..extensions import db
 from ..locking import money_lock
-from ..models import Battle, Match, Player, ScheduleCache, ScrapeStatus, Standing, Team
+from ..models import Battle, Match, Player, PrivateCache, ScheduleCache, ScrapeStatus, Standing, Team
 from ..scrapers.fetch import fetch_html
 from ..scrapers.official import (
     OfficialMatch,
@@ -17,7 +17,7 @@ from ..scrapers.official import (
     parse_schedule,
     parse_standings,
 )
-from ..scrapers.private import parse_private_index
+from ..scrapers.private import parse_private_history, parse_private_index
 from ..settings_store import get_setting
 from .refill import refill_round
 
@@ -227,6 +227,33 @@ def sync_private(now: datetime) -> dict:
         cache = db.session.get(ScheduleCache, 1) or ScheduleCache(id=1)
         cache.rows, cache.fetched_at = data.schedule, now
         db.session.add(cache)
+        if any(m.get("first") or m.get("top4") for m in data.outright.values()):
+            _store_cache("outright", data.outright, now)
+        ranking = {
+            game: {"phase": data.matches[game].phase, "number": data.matches[game].number, "ranking": rows}
+            for game, rows in data.exacta_ranking.items() if rows and game in data.matches
+        }
+        if ranking:
+            _store_cache("exacta_ranking", ranking, now)
         db.session.commit()
+
+    # crowd stats of finished matches: display only, so a failure here never fails the sync
+    try:
+        history = parse_private_history(_fetch(url.rstrip("/") + "/history"))
+    except Exception as exc:
+        db.session.rollback()
+        log.warning("bpl-predict history fetch failed: %s", exc)
+        history = {}
+    if history:
+        with money_lock:
+            _store_cache("history", history, now)
+            db.session.commit()
+
     _record("private", now, success=True, error=None)
     return {"updated": updated}
+
+
+def _store_cache(key: str, data, now: datetime) -> None:
+    row = db.session.get(PrivateCache, key) or PrivateCache(key=key)
+    row.data, row.fetched_at = data, now
+    db.session.add(row)

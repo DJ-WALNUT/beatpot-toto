@@ -147,6 +147,14 @@ class ScheduleCache(db.Model):
     fetched_at = db.Column(db.DateTime)
 
 
+class PrivateCache(db.Model):
+    """Display-only bpl-predict data (standings predictions, exacta ranking, history stats)."""
+    __tablename__ = "private_cache"
+    key = db.Column(db.String(30), primary_key=True)
+    data = db.Column(db.JSON, nullable=False)
+    fetched_at = db.Column(db.DateTime)
+
+
 class RankingSnapshot(db.Model):
     __tablename__ = "ranking_snapshots"
     id = db.Column(db.Integer, primary_key=True)

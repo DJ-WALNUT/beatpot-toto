@@ -10,6 +10,7 @@ ROUTES = {
     "regular/1209.html": "official_1209_result.html",
     "regular/1216.html": "official_1216_before.html",
     "bpl-predict.vercel.app/": "private_index.html",
+    "bpl-predict.vercel.app/history": "private_history.html",
 }
 
 
