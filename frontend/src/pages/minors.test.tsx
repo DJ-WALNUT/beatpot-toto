@@ -123,3 +123,25 @@ test('admin user actions report failures, and you cannot deactivate yourself', a
   await userEvent.click(within(bobRow).getByRole('button', { name: '비활성화' }))
   expect(await within(bobRow).findByText('바꾸지 못했어요 (boom)')).toBeInTheDocument()
 })
+
+test('minus buttons step down but never below the minimum stake', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes()))
+  renderWithProviders(<App />, { route: '/' })
+  const slip = await openSlip()
+  const input = within(slip).getByLabelText('베팅 금액')
+  await waitFor(() => expect(input).toHaveValue('500'))
+  await userEvent.click(within(slip).getByRole('button', { name: '-100' }))
+  expect(input).toHaveValue('400')
+  await userEvent.click(within(slip).getByRole('button', { name: '-1,000' }))
+  expect(input).toHaveValue('100')
+})
+
+test('1/2 puts in half the balance on the step, capped at the max stake', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes({ '/api/me': { user: { ...ME, balance: 3100 } } })))
+  renderWithProviders(<App />, { route: '/' })
+  const slip = await openSlip()
+  await userEvent.click(within(slip).getByRole('button', { name: '1/2' }))
+  expect(within(slip).getByLabelText('베팅 금액')).toHaveValue('1500')
+})

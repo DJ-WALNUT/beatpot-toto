@@ -11,6 +11,9 @@
   animation: slip-in 280ms var(--ease-out);
   max-height: calc(100dvh - var(--nav-h) - 120px);
   overflow-y: auto;
+  /* the perforation notches reach past the paper's edge; clip them into half-circle cut-outs
+     instead of letting them widen the slip into a horizontal scroll */
+  overflow-x: hidden;
 }
 
 /* the perforation between the stub and the body */
@@ -154,6 +157,13 @@
 
 .quick button:hover {
   background: rgba(21, 24, 29, 0.06);
+}
+
+/* the step-down row reads quieter than the step-up row above it */
+.quick .minus {
+  height: 36px;
+  border-style: dashed;
+  color: rgba(21, 24, 29, 0.72);
 }
 
 .sums {
