@@ -1,5 +1,6 @@
 """In-process scheduler. gunicorn runs a single worker so these jobs never run twice."""
 import logging
+from datetime import timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from flask import Flask
@@ -10,6 +11,8 @@ from .settings_store import get_setting
 from .timeutil import utcnow
 
 log = logging.getLogger(__name__)
+
+PRIVATE_STARTUP_DELAY = timedelta(seconds=45)
 
 
 def _runner(app: Flask, fn):
@@ -35,11 +38,12 @@ def start_scheduler(app: Flask) -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone="UTC")
     funcs = {"official": sync_official, "private": sync_private, "tick": tick}
     now = utcnow()
+    # private pools attach only to matches the official sync has created, so give official a head start
+    first_run = {"official": now, "private": now + PRIVATE_STARTUP_DELAY, "tick": None}
     for job_id, minutes in _intervals(app).items():
         scheduler.add_job(
             _runner(app, funcs[job_id]), "interval", minutes=minutes, id=job_id,
-            max_instances=1, coalesce=True,
-            next_run_time=None if job_id == "tick" else now,
+            max_instances=1, coalesce=True, next_run_time=first_run[job_id],
         )
     scheduler.start()
     app.extensions["scheduler"] = scheduler

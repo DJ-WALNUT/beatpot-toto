@@ -16,7 +16,7 @@ interface Props {
 
 const FOLD_MS = 120
 const STAGGER_MS = 40
-const NARROW = new Set(['.', ',', ':', ' '])
+const NARROW = new Set(['.', ',', ':', ' ', '×', '−'])
 
 function reducedMotion(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

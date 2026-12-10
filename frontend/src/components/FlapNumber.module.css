@@ -50,7 +50,11 @@
 .ink { color: var(--ink); }
 .brass { color: var(--brass); }
 .ticket { color: var(--ticket-ink); }
-.ticket .cell:not(.narrow) { background: rgba(21, 24, 29, 0.08); }
+.ticket .cell:not(.narrow) { background: rgba(21, 24, 29, 0.07); }
+/* on paper the hinge is a faint crease, never a strike-through */
+.ticket .cell:not(.narrow)::after { background: rgba(21, 24, 29, 0.12); }
+
+.cell.narrow { width: 0.42em; }
 
 .face,
 .half {

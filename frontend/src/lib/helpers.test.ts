@@ -69,3 +69,13 @@ test('error messages', () => {
   expect(errorMessage('betting_closed')).toBe('베팅이 마감된 경기예요')
   expect(errorMessage('weird')).toBe('문제가 생겼어요 (weird)')
 })
+
+test('battle selections name the players, not the team', () => {
+  const withBattles = {
+    ...match,
+    battles: [{ order: 1, label: '1st', kind: 'megamix', genre: '7', level: '', players_a: ['RAY'], players_b: ['XD*POTE.'],
+      points_a: null, points_b: null, result: null, played: false }],
+  } as MatchDetail
+  expect(selectionLabel('battle:1', 'a', withBattles)).toBe('RAY')
+  expect(selectionLabel('battle:1', 'draw', withBattles)).toBe('무승부')
+})

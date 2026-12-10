@@ -1,5 +1,5 @@
 import { formatNumber } from './format'
-import type { MatchSummary, Outcome, PublicConfig } from './types'
+import type { Battle, MatchSummary, Outcome, PublicConfig } from './types'
 
 export const OUTCOMES: Outcome[] = ['a', 'draw', 'b']
 
@@ -59,7 +59,16 @@ export function marketLabel(market: string, _match?: unknown): string {
   return `${battleLabel(order)} 단승`
 }
 
-export function selectionLabel(market: string, selection: string, match: Pick<MatchSummary, 'team_a' | 'team_b'>): string {
+export function selectionLabel(
+  market: string,
+  selection: string,
+  match: Pick<MatchSummary, 'team_a' | 'team_b'> & { battles?: Battle[] },
+): string {
+  if (market.startsWith('battle:') && selection !== 'draw') {
+    const battle = match.battles?.find((b) => b.order === Number(market.split(':')[1]))
+    const players = battle && (selection === 'a' ? battle.players_a : battle.players_b)
+    if (players?.length) return players.join(' · ')
+  }
   if (market === 'exacta') {
     return selection
       .split('/')

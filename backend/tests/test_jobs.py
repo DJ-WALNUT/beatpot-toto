@@ -16,6 +16,10 @@ def test_scheduler_registers_jobs(monkeypatch, tmp_path):
     scheduler = app.extensions["scheduler"]
     try:
         assert {j.id for j in scheduler.get_jobs()} == {"official", "private", "tick"}
+        # private pools can only attach to matches the official sync has created, so it starts later
+        from datetime import datetime, timezone
+        delay = scheduler.get_job("private").next_run_time - datetime.now(timezone.utc)
+        assert 30 <= delay.total_seconds() <= 120
         with app.app_context():
             from app.settings_store import update_settings
             update_settings({"private_interval_minutes": 5})
