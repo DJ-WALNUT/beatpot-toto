@@ -9,6 +9,7 @@ import type { PublicConfig } from '../lib/types'
 import styles from './BetSlip.module.css'
 import FlapNumber from './FlapNumber'
 import CountUp from './reactbits/CountUp'
+import TearTicket from './reactbits/TearTicket'
 
 export interface SlipSelection {
   market: string
@@ -34,10 +35,24 @@ interface Props {
 
 const QUICK = [100, 500, 1000]
 
+const TICKET_H = 92
+const TICKET_STUB = 104
+
 export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, config, punchedFrom, onClear, onPlaced, onClosed }: Props) {
-  const placedTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(placedTimer.current), [])
   const stubRef = useRef<HTMLDivElement>(null)
+  // the tear ticket is drawn at a fixed pixel size; size it to the slip so it never scales its type down
+  const ticketBox = useRef<HTMLDivElement>(null)
+  const [ticketW, setTicketW] = useState(340)
+  useLayoutEffect(() => {
+    const el = ticketBox.current
+    if (!el) return
+    const measure = () => { if (el.clientWidth > 0) setTicketW(Math.round(Math.min(520, Math.max(260, el.clientWidth)))) }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   useLayoutEffect(() => {
     const target = stubRef.current?.getBoundingClientRect()
@@ -88,7 +103,11 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
   const step = config?.stake_step ?? 100
   const [raw, setRaw] = useState(() => String(defaultStake(config, balance)))
   const [serverError, setServerError] = useState<string | null>(null)
-  const [tearing, setTearing] = useState(false)
+  // torn: the stub has come off the ticket (by hand or by the button); the bet is sent once it lands
+  const [torn, setTorn] = useState(false)
+  const [autoTear, setAutoTear] = useState(0)
+  // a fresh ticket after a rejected bet; a fast error can batch torn true→false into one render, so remount instead
+  const [ticketKey, setTicketKey] = useState(0)
   const queryClient = useQueryClient()
 
   useEffect(() => setServerError(null), [pick.market, pick.selection, raw])
@@ -108,16 +127,15 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
   const place = useMutation({
     mutationFn: () => api.placeBet({ match_id: matchId, market: pick.market, selection: pick.selection, stake }),
     onSuccess: () => {
-      setTearing(true)
       queryClient.invalidateQueries({ queryKey: ['me'] })
       queryClient.invalidateQueries({ queryKey: ['match', matchId] })
       queryClient.invalidateQueries({ queryKey: ['myBets'] })
-      placedTimer.current = window.setTimeout(() => {
-        setTearing(false)
-        onPlaced()
-      }, 420)
+      onPlaced()
     },
     onError: (err) => {
+      // the bet did not go through: the ticket is whole again
+      setTorn(false)
+      setTicketKey((k) => k + 1)
       const code = err instanceof ApiError ? err.code : 'network_error'
       setServerError(errorMessage(code, config))
       if (code === 'betting_closed') {
@@ -135,8 +153,16 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
   // 1/2 halves the stake already entered (on the step, never below the minimum)
   const halve = () => setRaw(String(Math.max(min, onStep(current / 2))))
 
+  const blocked = !!problem || place.isPending || torn || !odds
+  const tear = () => {
+    if (place.isPending) return
+    setTorn(true)
+    place.mutate()
+  }
+
   return (
-    <section className={`${styles.slip} ${tearing ? styles.tearing : ''}`} role="region" aria-label="베팅 슬립">
+    <section className={styles.slip} role="region" aria-label="베팅 슬립">
+      <div className={styles.scroll}>
       <div className={styles.stub} ref={stubRef}>
         <div className={styles.what}>
           <p className={styles.market}>{pick.marketLabel}</p>
@@ -193,14 +219,60 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
         {(problem || serverError) && (
           <p className={styles.error} role="alert">{serverError ?? problem}</p>
         )}
+      </div>
+      </div>
 
+      {/* outside the scroll box so the torn stub can fall past the slip's edge */}
+      <div className={styles.dispense}>
+        <div className={styles.ticketBox} ref={ticketBox}>
+          <TearTicket
+            key={ticketKey}
+            width={ticketW}
+            height={TICKET_H}
+            stubSize={TICKET_STUB}
+            radius={10}
+            holes={7}
+            holeSize={5}
+            notch={9}
+            roughness={0.6}
+            rotate={0}
+            tilt={false}
+            recenter={false}
+            border={false}
+            background="var(--panel)"
+            stubBackground="var(--brass)"
+            color="var(--ticket)"
+            torn={torn}
+            onTear={tear}
+            autoTear={autoTear}
+            disabled={blocked}
+            ariaLabel="끝을 당겨 티켓 뽑기"
+            className={styles.ticket}
+            stub={
+              <span className={styles.pullTab} aria-hidden="true">
+                <b>당겨서</b>
+                <b>뽑기</b>
+                <span className={styles.arrow}>→</span>
+              </span>
+            }
+          >
+            <div className={styles.ticketFace} aria-hidden="true">
+              <span className={styles.ticketBrand}>BEATOTOPOT · ADMIT ONE</span>
+              {/* one string each, so the face never repeats the slip's own labels word for word */}
+              <span className={styles.ticketPick}>{`${pick.marketLabel} · ${pick.selectionLabel}`}</span>
+              <span className={styles.ticketStake}>
+                {`${Number.isFinite(stake) ? formatNumber(stake) : '—'} PT${odds ? `  ${formatOdds(odds)}` : ''}`}
+              </span>
+            </div>
+          </TearTicket>
+        </div>
         <button
           type="button"
           className={styles.place}
-          disabled={!!problem || place.isPending || tearing || !odds}
-          onClick={() => place.mutate()}
+          disabled={blocked}
+          onClick={() => setAutoTear((n) => n + 1)}
         >
-          티켓 뽑기
+          {torn && place.isPending ? '뽑는 중…' : '티켓 뽑기'}
         </button>
       </div>
     </section>

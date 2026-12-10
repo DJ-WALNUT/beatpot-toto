@@ -30,7 +30,7 @@ test('a second tap while the ticket tears away does not place a second bet', asy
   const slip = screen.getByRole('region', { name: '베팅 슬립' })
   const place = within(slip).getByRole('button', { name: '티켓 뽑기' })
   await userEvent.click(place)
-  await waitFor(() => expect(posts).toBe(1))
+  await waitFor(() => expect(posts).toBe(1), { timeout: 4000 })
   await userEvent.click(place)
   await new Promise((r) => setTimeout(r, 500))
   expect(posts).toBe(1)
@@ -46,7 +46,7 @@ test('betting_closed stays visible even when the refetch says the match closed',
   renderWithProviders(<App />, { route: '/' })
   await userEvent.click(await screen.findByRole('button', { name: /GAME PANIC 승리/ }))
   await userEvent.click(within(screen.getByRole('region', { name: '베팅 슬립' })).getByRole('button', { name: '티켓 뽑기' }))
-  await waitFor(() => expect(screen.getByRole('button', { name: /GAME PANIC 승리/ })).toBeDisabled())
+  await waitFor(() => expect(screen.getByRole('button', { name: /GAME PANIC 승리/ })).toBeDisabled(), { timeout: 4000 })
   expect(screen.getByText('베팅이 마감된 경기예요')).toBeInTheDocument()
 })
 
@@ -108,4 +108,19 @@ test('returning to a visited game does not show trend arrows from another match'
   await act(async () => {})
   expect(screen.queryByLabelText('배당 오름')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('배당 내림')).not.toBeInTheDocument()
+})
+
+test('a rejected bet puts the torn ticket back together so it can be pulled again', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes({
+    'POST /api/bets': { status: 400, body: { error: 'insufficient_funds' } },
+  })))
+  renderWithProviders(<App />, { route: '/' })
+  await userEvent.click(await screen.findByRole('button', { name: /GAME PANIC 승리/ }))
+  const slip = screen.getByRole('region', { name: '베팅 슬립' })
+  await userEvent.click(within(slip).getByRole('button', { name: '티켓 뽑기' }))
+  expect(await within(slip).findByRole('alert', {}, { timeout: 4000 })).toBeInTheDocument()
+  const stub = await within(slip).findByRole('button', { name: '끝을 당겨 티켓 뽑기' })
+  expect(stub).not.toHaveAttribute('aria-hidden')
+  expect(within(slip).getByRole('button', { name: '티켓 뽑기' })).toBeEnabled()
 })

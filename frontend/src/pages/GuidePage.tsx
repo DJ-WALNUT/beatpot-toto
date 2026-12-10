@@ -57,6 +57,7 @@ export default function GuidePage() {
 
       <Panel title="베팅 금액">
         <p>한 번에 {min}pt부터 {max}pt까지, {step}pt 단위로 걸 수 있어요. 슬립은 500pt로 열리고, 잔고가 그보다 적으면 걸 수 있는 만큼으로 열려요.</p>
+        <p>금액을 정했으면 슬립 아래 티켓의 금색 끝을 옆으로 당겨 뜯거나 &lsquo;티켓 뽑기&rsquo;를 누르세요. 끝이 떨어져 나가면 베팅이 들어가요. 덜 당기고 놓으면 제자리로 돌아와요.</p>
       </Panel>
 
       <Panel title="포인트 보충">

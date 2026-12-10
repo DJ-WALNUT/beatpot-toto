@@ -84,8 +84,8 @@ test('placing bet posts payload and shows success', async () => {
   await userEvent.clear(within(slip).getByLabelText('베팅 금액'))
   await userEvent.type(within(slip).getByLabelText('베팅 금액'), '1000')
   await userEvent.click(within(slip).getByRole('button', { name: '티켓 뽑기' }))
-  await waitFor(() => expect(posted).toEqual([{ match_id: 4, market: 'battle:1', selection: 'a', stake: 1000 }]))
-  expect(await screen.findByText('티켓을 뽑았어요')).toBeInTheDocument()
+  await waitFor(() => expect(posted).toEqual([{ match_id: 4, market: 'battle:1', selection: 'a', stake: 1000 }]), { timeout: 4000 })
+  expect(await screen.findByText('티켓을 뽑았어요', {}, { timeout: 4000 })).toBeInTheDocument()
 })
 
 test('betting_closed error keeps selection and shows message', async () => {
@@ -97,7 +97,7 @@ test('betting_closed error keeps selection and shows message', async () => {
   await userEvent.click(await screen.findByRole('button', { name: /ROUND1 승리/ }))
   const slip = screen.getByRole('region', { name: '베팅 슬립' })
   await userEvent.click(within(slip).getByRole('button', { name: '티켓 뽑기' }))
-  expect(await within(slip).findByText('베팅이 마감된 경기예요')).toBeInTheDocument()
+  expect(await within(slip).findByText('베팅이 마감된 경기예요', {}, { timeout: 4000 })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /ROUND1 승리/ })).toHaveAttribute('aria-pressed', 'true')
 })
 

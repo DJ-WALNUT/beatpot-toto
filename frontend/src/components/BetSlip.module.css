@@ -10,10 +10,19 @@
   box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.2), 0 18px 48px rgba(0, 0, 0, 0.6);
   animation: slip-in 280ms var(--ease-out);
   max-height: calc(100dvh - var(--nav-h) - 120px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* only the form scrolls; the ticket dispenser stays pinned so a torn stub can fall past the slip */
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   /* the perforation notches reach past the paper's edge; clip them into half-circle cut-outs
      instead of letting them widen the slip into a horizontal scroll */
   overflow-x: hidden;
+  border-radius: var(--r-md) var(--r-md) 0 0;
 }
 
 /* the perforation between the stub and the body */
@@ -242,24 +251,100 @@
   opacity: 0.4;
 }
 
-/* placing a bet: the stub tears along the perforation and the ticket drops away */
-.tearing .body {
-  animation: tear-body 420ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+/* the ticket dispenser: pull the brass stub off along the perforation, or press the button */
+.dispense {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  padding: 4px 16px 16px;
+  position: relative;
+  z-index: 1;
 }
 
-.tearing .stub {
-  animation: tear-stub 420ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+.ticketBox {
+  display: flex;
+  justify-content: center;
 }
 
-@keyframes tear-stub {
-  0% { transform: none; opacity: 1; }
-  30% { transform: translateY(-4px) rotate(-1.5deg); }
-  100% { transform: translateY(-28px) rotate(-4deg); opacity: 0; }
+.ticket {
+  filter: drop-shadow(0 3px 6px rgba(21, 24, 29, 0.28));
 }
 
-@keyframes tear-body {
-  0% { transform: none; opacity: 1; clip-path: inset(0); }
-  100% { transform: translateY(40px); opacity: 0; clip-path: inset(0 0 40% 0); }
+.ticket[data-disabled] {
+  opacity: 0.45;
+}
+
+.ticketFace {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 0 14px 0 18px;
+  min-width: 0;
+}
+
+.ticketBrand {
+  font-family: var(--font-caps);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--brass);
+}
+
+.ticketPick {
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ticketStake {
+  font-family: var(--font-caps);
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticketStake small {
+  font-size: 14px;
+  color: rgba(244, 241, 232, 0.6);
+}
+
+.pullTab {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0;
+  color: var(--ticket-ink);
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: grab;
+}
+
+.pullTab b {
+  font-weight: 800;
+}
+
+.arrow {
+  font-family: var(--font-caps);
+  font-size: 20px;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.ticket:not([data-disabled]):not([data-used]) .arrow {
+  animation: nudge 1.6s var(--ease-out) infinite;
+}
+
+@keyframes nudge {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket .arrow { animation: none !important; }
 }
 
 @keyframes slip-in {
