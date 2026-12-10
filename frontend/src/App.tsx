@@ -7,6 +7,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage'
 import HomePage from './pages/HomePage'
 import MatchPage from './pages/MatchPage'
 import MyBetsPage from './pages/MyBetsPage'
+import RankingPage from './pages/RankingPage'
 import ResultsPage from './pages/ResultsPage'
 import LoginPage from './pages/LoginPage'
 
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="matches/:id" element={<MatchPage />} />
         <Route path="bets" element={<MyBetsPage />} />
         <Route path="results" element={<ResultsPage />} />
+        <Route path="ranking" element={<RankingPage />} />
         <Route path="*" element={<EmptyState title="없는 페이지예요" />} />
       </Route>
     </Routes>
