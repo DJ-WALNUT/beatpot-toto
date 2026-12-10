@@ -21,27 +21,30 @@ Virtual points only. Nothing is connected to money.
 
 Everything else (starting points, refills, odds blending, bet limits and stake step (default 100pt), ranking weights, scrape intervals) is changed on the admin page (`/api/admin/settings`).
 
-## Deploying on Synology (Container Manager)
+## Deploying on Synology (Container Manager, docker-compose.yml)
 
-1. Copy the `backend/` folder to the NAS (e.g. `/docker/beatpot-toto/backend`).
-2. Container Manager → **Project** or **Image** → build the image from `Dockerfile`.
-   - Or on the NAS over SSH: `docker build -t beatpot-toto-backend .`
-3. Container settings:
-   - Port: local `5100` → container `5100`
-   - Volume: NAS folder (e.g. `/docker/beatpot-toto/data`) → `/app/data`
-   - Env vars: as in the table above (see `.env.example`)
-   - Auto restart: on
-4. **Reverse proxy** (Control Panel → Login Portal → Advanced → Reverse Proxy):
-   - Source: `HTTPS`, your own domain (e.g. `toto-api.example.com`), port 443
+1. In File Station, create the data folder: `/volume1/docker/beatpot-toto/data` (outside the project folder, so it survives a rebuild).
+   If your shared folder lives elsewhere, change the left side of `volumes:` in `docker-compose.yml`.
+2. Upload the `backend/` folder to the NAS (e.g. `/volume1/docker/beatpot-toto/backend`).
+3. Copy `.env.example` to `.env` in that same folder and fill it in (`.env` is not in the repo):
+   - `SECRET_KEY`: `python -c "import secrets; print(secrets.token_urlsafe(48))"`
+   - `ADMIN_USERNAME` / `ADMIN_PASSWORD`: used once, to create the admin on first start
+   - `CORS_ORIGINS`: your Cloudflare Pages address (and custom domain if any), comma-separated
+4. Container Manager → **Project** → **Create** → set the path to the uploaded `backend` folder → it picks up `docker-compose.yml` → build and start.
+5. **Reverse proxy** (Control Panel → Login Portal → Advanced → Reverse Proxy):
+   - Source: `HTTPS`, your backend domain, port 443
    - Destination: `HTTP`, `localhost`, port `5100`
    - Attach the certificate to the domain under Control Panel → Security → Certificate
-5. Check: `https://<domain>/api/health` → `{"status":"ok"}`
+6. Check: the container turns **healthy**, and `https://<domain>/api/health` → `{"status":"ok"}`.
+7. Log in as the admin, change the password from the account menu, then you may delete `ADMIN_PASSWORD` from `.env`.
 
-> gunicorn must run with **one worker** (`--workers 1 --threads 8`). The scheduler runs inside the process, so more workers would run scraping and settlement in duplicate.
+**Updating:** upload the changed files over the `backend` folder → Project → Stop → Build (or clean/rebuild) → Start. The DB in the data folder stays.
+
+> gunicorn must run with **one worker** (`--workers 1 --threads 8`, set in the Dockerfile). The scheduler runs inside the process, so more workers would run scraping and settlement in duplicate.
 
 ## Backup
 
-Stop the container, then copy `beatpot.db` from `/app/data` (the NAS volume folder). The DB runs in WAL mode, so if `beatpot.db-wal` and `beatpot.db-shm` exist, copy them together with it.
+Stop the container, then copy `beatpot.db` from the data folder (`/volume1/docker/beatpot-toto/data` by default). The DB runs in WAL mode, so if `beatpot.db-wal` and `beatpot.db-shm` exist, copy them together with it.
 
 ## Local development
 
