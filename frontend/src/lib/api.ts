@@ -99,6 +99,8 @@ export const api = {
   match: (id: number) => request<MatchDetailResponse>(`/api/matches/${id}`),
   placeBet: (bet: { match_id: number; market: string; selection: string; stake: number }) =>
     request<{ bet: Bet; balance: number }>('/api/bets', { method: 'POST', body: bet }),
+  changeStake: (id: number, stake: number) =>
+    request<{ bet: Bet; balance: number }>(`/api/bets/${id}`, { method: 'PATCH', body: { stake } }),
   cancelBet: (id: number) => request<{ bet: Bet; balance: number }>(`/api/bets/${id}`, { method: 'DELETE' }),
   myBets: () => request<{ bets: BetWithMatch[] }>('/api/bets/me'),
   schedule: () => request<{ rows: ScheduleRow[]; fetched_at: string | null }>('/api/schedule'),

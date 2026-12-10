@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router'
 
 import BetTicket from '../components/BetTicket'
 import CrowdStats from '../components/CrowdStats'
+import StakeEditor from '../components/StakeEditor'
 import EmptyState from '../components/EmptyState'
 import MatchPanel from '../components/MatchPanel'
 import { api, ApiError } from '../lib/api'
@@ -64,9 +65,12 @@ export default function MatchPage() {
                 liveOdds={odds[b.market]?.[b.selection]}
                 action={
                   cancellable && b.status === 'pending' ? (
+                    <>
+                    <StakeEditor bet={b} />
                     <button type="button" className={styles.cancel} disabled={cancel.isPending} onClick={() => cancel.mutate(b.id)}>
                       취소
                     </button>
+                    </>
                   ) : undefined
                 }
               />

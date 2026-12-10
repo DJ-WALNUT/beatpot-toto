@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import BetTicket from '../components/BetTicket'
+import StakeEditor from '../components/StakeEditor'
 import EmptyState from '../components/EmptyState'
 import Unreachable from '../components/Unreachable'
 import { GAMES } from '../components/GameTabs'
@@ -84,6 +85,9 @@ export default function MyBetsPage() {
             key={b.id}
             bet={b}
             match={b.match}
+            action={b.status === 'pending' && b.match.status === 'open' && Date.parse(b.match.closes_at) > Date.now()
+              ? <StakeEditor bet={b} />
+              : undefined}
             context={
               <Link to={`/matches/${b.match.id}`}>
                 {gameLabel(b.match.game_type)} 제{b.match.number}경기 · {b.match.team_a.name} vs {b.match.team_b.name}

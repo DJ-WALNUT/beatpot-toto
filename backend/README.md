@@ -68,7 +68,7 @@ To run without scraping, set `SCHEDULER_ENABLED=false`. You can trigger a scrape
 | GET | `/api/me` | My info and balance |
 | GET | `/api/matches?game=sdvx` | Match list |
 | GET | `/api/matches/<id>` | Match detail, current odds (or final odds), my bets |
-| POST / DELETE | `/api/bets`, `/api/bets/<id>` | Place a bet / cancel before the deadline |
+| POST / PATCH / DELETE | `/api/bets`, `/api/bets/<id>` | Place a bet / change its stake (`{stake}`, only the difference moves) / cancel, before the deadline |
 | GET | `/api/bets/me` | My bets |
 | GET | `/api/schedule`, `/api/standings?game=` | Schedule, official standings |
 | GET | `/api/ranking`, `/api/ranking/snapshots[/<id>]` | Group ranking, saved ranking announcements |

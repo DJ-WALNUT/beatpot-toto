@@ -3,7 +3,7 @@ from flask import Blueprint, g, jsonify, request
 from ..auth import error, login_required
 from ..extensions import db
 from ..models import Bet
-from ..services.betting import BetError, cancel_bet, place_bet
+from ..services.betting import BetError, cancel_bet, change_stake, place_bet
 from .serializers import bet_dict, match_detail
 
 bp = Blueprint("bets_api", __name__, url_prefix="/api")
@@ -22,6 +22,19 @@ def create_bet():
         return error(exc.code, 400)
     db.session.refresh(g.user)
     return jsonify({"bet": bet_dict(bet), "balance": g.user.balance}), 201
+
+
+@bp.patch("/bets/<int:bet_id>")
+@login_required
+def edit_bet(bet_id: int):
+    data = request.get_json(silent=True)
+    stake = data.get("stake") if isinstance(data, dict) else None
+    try:
+        bet = change_stake(g.user, bet_id, stake)
+    except BetError as exc:
+        return error(exc.code, 400)
+    db.session.refresh(g.user)
+    return jsonify({"bet": bet_dict(bet), "balance": g.user.balance})
 
 
 @bp.delete("/bets/<int:bet_id>")

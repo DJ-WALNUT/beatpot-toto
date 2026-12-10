@@ -55,7 +55,7 @@ export default function BetTicket({ bet, match, context, action, liveOdds }: Pro
       <footer className={styles.foot}>
         <span className={styles.status}>{STATUS[bet.status]}</span>
         <time className={styles.time} dateTime={bet.created_at}>{formatKst(bet.created_at)}</time>
-        {action}
+        {action && <div className={styles.actions}>{action}</div>}
       </footer>
     </article>
   )

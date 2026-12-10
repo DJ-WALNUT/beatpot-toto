@@ -138,6 +138,8 @@ export function errorMessage(code: string, cfg?: PublicConfig | null): string {
     case 'invalid_selection':
     case 'invalid_market':
       return '선택을 다시 확인해 주세요'
+    case 'not_editable':
+      return '이미 마감됐거나 바꿀 수 없는 베팅이에요'
     case 'not_cancellable':
       return '이미 마감됐거나 취소할 수 없는 베팅이에요'
     case 'password_change_required':

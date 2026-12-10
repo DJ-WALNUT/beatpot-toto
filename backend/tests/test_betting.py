@@ -150,3 +150,56 @@ def test_stake_must_follow_step(app):
     m = make_open_match(NOW)
     assert _err(place_bet, u, m.id, "team", "a", 150, NOW) == "stake_not_on_step"
     assert place_bet(u, m.id, "team", "a", 200, NOW).stake == 200
+
+
+# --- changing the stake of a pending bet -----------------------------------
+
+from app.services.betting import change_stake
+
+
+def test_raise_stake_debits_difference(app):
+    u = make_user("alice")
+    m = make_open_match(NOW)
+    bet = place_bet(u, m.id, "team", "a", 1000, NOW)
+    change_stake(u, bet.id, 1500, NOW)
+    db.session.refresh(u)
+    db.session.refresh(bet)
+    assert (bet.stake, u.balance) == (1500, 8500)
+    assert [(e.delta, e.reason) for e in LedgerEntry.query.order_by(LedgerEntry.id)] == [(-1000, "bet"), (-500, "bet")]
+
+
+def test_lower_stake_refunds_difference(app):
+    u = make_user("alice")
+    m = make_open_match(NOW)
+    bet = place_bet(u, m.id, "team", "a", 1000, NOW)
+    change_stake(u, bet.id, 300, NOW)
+    db.session.refresh(u)
+    assert (bet.stake, u.balance) == (300, 9700)
+
+
+def test_change_stake_rules(app):
+    u = make_user("alice", balance=1200)
+    other = make_user("bob")
+    m = make_open_match(NOW)
+    bet = place_bet(u, m.id, "team", "a", 1000, NOW)
+    assert _err(change_stake, u, bet.id, 1500, NOW) == "insufficient_funds"   # needs 500, has 200
+    assert _err(change_stake, u, bet.id, 250, NOW) == "stake_not_on_step"
+    assert _err(change_stake, u, bet.id, 50, NOW) == "stake_out_of_range"
+    assert _err(change_stake, other, bet.id, 500, NOW) == "not_editable"
+    assert _err(change_stake, u, bet.id, 500, m.closes_at) == "not_editable"
+    db.session.refresh(u)
+    assert u.balance == 200
+
+
+def test_change_stake_api(client, monkeypatch):
+    from app.services import betting as svc
+    monkeypatch.setattr(svc, "utcnow", lambda: NOW)
+    from tests.conftest import auth_header
+    u = make_user("alice")
+    m = make_open_match(NOW)
+    bet = place_bet(u, m.id, "team", "a", 1000, NOW)
+    res = client.patch(f"/api/bets/{bet.id}", headers=auth_header(u), json={"stake": 2000})
+    assert res.status_code == 200
+    assert res.get_json()["bet"]["stake"] == 2000 and res.get_json()["balance"] == 8000
+    bad = client.patch(f"/api/bets/{bet.id}", headers=auth_header(u), json={"stake": "x"})
+    assert bad.status_code == 400

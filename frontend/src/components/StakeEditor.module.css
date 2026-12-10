@@ -1,0 +1,68 @@
+.toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.toggle:hover {
+  border-color: var(--brass-dim);
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.input {
+  width: 96px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  font-family: var(--font-caps);
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding-top: 3px;
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--brass);
+}
+
+.unit {
+  font-family: var(--font-caps);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.save {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--brass);
+  color: var(--ticket-ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.save:disabled {
+  opacity: 0.5;
+}
+
+.error {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+}

@@ -62,6 +62,15 @@ def _validate_selection(match: Match, market: str, selection: str) -> None:
         raise BetError("invalid_selection")
 
 
+def _validate_stake(stake) -> None:
+    s = get_all_settings()
+    if not isinstance(stake, int) or isinstance(stake, bool) or not (int(s["min_stake"]) <= stake <= int(s["max_stake"])):
+        raise BetError("stake_out_of_range")
+    step = int(s["stake_step"])
+    if step > 1 and stake % step != 0:
+        raise BetError("stake_not_on_step")
+
+
 @serialized
 def place_bet(user: User, match_id: int, market: str, selection: str, stake: int,
               now: datetime | None = None) -> Bet:
@@ -75,12 +84,7 @@ def place_bet(user: User, match_id: int, market: str, selection: str, stake: int
     if match.status != "open" or now >= match.closes_at:
         raise BetError("betting_closed")
     _validate_selection(match, market, selection)
-    s = get_all_settings()
-    if not isinstance(stake, int) or isinstance(stake, bool) or not (int(s["min_stake"]) <= stake <= int(s["max_stake"])):
-        raise BetError("stake_out_of_range")
-    step = int(s["stake_step"])
-    if step > 1 and stake % step != 0:
-        raise BetError("stake_not_on_step")
+    _validate_stake(stake)
 
     bet = Bet(user_id=user.id, match_id=match.id, market=market, selection=selection, stake=stake, status="pending")
     db.session.add(bet)
@@ -113,4 +117,27 @@ def cancel_bet(user: User, bet_id: int, now: datetime | None = None) -> Bet:
     apply_delta(user.id, bet.stake, "cancel", f"bet:{bet.id}")
     db.session.commit()
     db.session.refresh(bet)
+    return bet
+
+
+@serialized
+def change_stake(user: User, bet_id: int, new_stake: int, now: datetime | None = None) -> Bet:
+    """Raise or lower a pending bet's stake before close; only the difference moves."""
+    now = now or utcnow()
+    bet = db.session.get(Bet, bet_id)
+    if bet is None or bet.user_id != user.id:
+        raise BetError("not_editable")
+    db.session.refresh(bet)
+    db.session.refresh(bet.match)
+    if bet.status != "pending" or bet.match.status != "open" or now >= bet.match.closes_at:
+        raise BetError("not_editable")
+    _validate_stake(new_stake)
+    diff = new_stake - bet.stake
+    if diff > 0 and not apply_delta(user.id, -diff, "bet", f"bet:{bet.id}", require_funds=True):
+        db.session.rollback()
+        raise BetError("insufficient_funds")
+    if diff < 0:
+        apply_delta(user.id, -diff, "cancel", f"bet:{bet.id}")
+    bet.stake = new_stake
+    db.session.commit()
     return bet

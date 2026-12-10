@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 
@@ -73,4 +73,46 @@ test('a finished match that never opened reads 종료, not 예정', async () => 
   const link = await screen.findByRole('link', { name: /제1경기/ })
   expect(within(link).getByText('종료')).toBeInTheDocument()
   expect(within(link).queryByText('예정')).not.toBeInTheDocument()
+})
+
+test('a pending ticket stake can be changed from my bets', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  const patches: unknown[] = []
+  let stake = 1000
+  vi.stubGlobal('fetch', mockApi(routes({
+    '/api/bets/me': () => ({ body: { bets: [bw({ id: 1, status: 'pending', stake })] } }),
+    'PATCH /api/bets/1': (_u: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body))
+      patches.push(body)
+      if (body.stake > 5000) return { status: 400, body: { error: 'insufficient_funds' } }
+      stake = body.stake
+      return { body: { bet: bw({ id: 1, stake }), balance: 10000 - stake } }
+    },
+  })))
+  renderWithProviders(<App />, { route: '/bets' })
+  const ticket = await screen.findByRole('article')
+  await userEvent.click(within(ticket).getByRole('button', { name: '금액 수정' }))
+  const input = within(ticket).getByLabelText('새 베팅 금액')
+  await userEvent.clear(input)
+  await userEvent.type(input, '1500')
+  await userEvent.click(within(ticket).getByRole('button', { name: '저장' }))
+  await waitFor(() => expect(patches).toEqual([{ stake: 1500 }]))
+  expect(await within(await screen.findByRole('article')).findByText('1,500pt')).toBeInTheDocument()
+
+  await userEvent.click(within(screen.getByRole('article')).getByRole('button', { name: '금액 수정' }))
+  const again = within(screen.getByRole('article')).getByLabelText('새 베팅 금액')
+  await userEvent.clear(again)
+  await userEvent.type(again, '6000')
+  await userEvent.click(within(screen.getByRole('article')).getByRole('button', { name: '저장' }))
+  expect(await screen.findByText('포인트가 부족해요')).toBeInTheDocument()
+})
+
+test('closed or settled tickets offer no stake change', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes({
+    '/api/bets/me': { bets: [bw({ id: 1, status: 'pending', match: summary({ status: 'closed' }) })] },
+  })))
+  renderWithProviders(<App />, { route: '/bets' })
+  const ticket = await screen.findByRole('article')
+  expect(within(ticket).queryByRole('button', { name: '금액 수정' })).not.toBeInTheDocument()
 })

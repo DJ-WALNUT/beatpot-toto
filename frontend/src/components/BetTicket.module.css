@@ -68,6 +68,7 @@
 
 .foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-height: 36px;
@@ -117,4 +118,12 @@
   font-size: 13px !important;
   color: var(--muted);
   letter-spacing: 0 !important;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
