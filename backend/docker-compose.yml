@@ -29,7 +29,7 @@ services:
       - "5100:5100"
     volumes:
       # 왼쪽을 NAS 의 실제 공유폴더 절대경로로 바꾼다. 프로젝트 폴더 밖의 독립된 폴더를 쓴다.
-      - /volume1/docker/beatpot-toto/data:/data
+      - /volume1/docker/beatpot/beatoto/data:/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5100/api/health', timeout=3).status==200 else 1)"]
       interval: 30s
