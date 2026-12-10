@@ -6,6 +6,8 @@ import RequireAuth from './components/RequireAuth'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import HomePage from './pages/HomePage'
 import MatchPage from './pages/MatchPage'
+import MyBetsPage from './pages/MyBetsPage'
+import ResultsPage from './pages/ResultsPage'
 import LoginPage from './pages/LoginPage'
 
 export default function App() {
@@ -16,6 +18,8 @@ export default function App() {
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<HomePage />} />
         <Route path="matches/:id" element={<MatchPage />} />
+        <Route path="bets" element={<MyBetsPage />} />
+        <Route path="results" element={<ResultsPage />} />
         <Route path="*" element={<EmptyState title="없는 페이지예요" />} />
       </Route>
     </Routes>
