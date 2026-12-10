@@ -2,6 +2,7 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 
 from .config import load_config
+from . import models  # noqa: F401  (registers tables)
 from .extensions import db
 
 
