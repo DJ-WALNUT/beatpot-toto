@@ -46,7 +46,7 @@ export default function MatchPage() {
       <Link to={`/?game=${match.game_type}`} className={styles.back}>
         <ChevronLeft size={18} aria-hidden="true" /> {match.game_type.toUpperCase()} 홈
       </Link>
-      <MatchPanel data={query.data} />
+      <MatchPanel key={match.id} data={query.data} />
       <section className={styles.mine} aria-label="이 경기에 건 티켓">
         <h2>이 경기에 건 티켓</h2>
         {error && <p className={styles.error} role="alert">{error}</p>}

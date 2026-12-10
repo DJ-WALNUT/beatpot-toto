@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import BetTicket from '../components/BetTicket'
 import EmptyState from '../components/EmptyState'
+import Unreachable from '../components/Unreachable'
 import { GAMES } from '../components/GameTabs'
 import { api } from '../lib/api'
 import { formatNumber } from '../lib/format'
@@ -71,6 +72,7 @@ export default function MyBetsPage() {
 
       <div role="tabpanel" className={styles.list}>
         {query.isPending && <div aria-busy="true" />}
+        {query.isError && <Unreachable title="내 베팅을 불러오지 못했어요" onRetry={() => query.refetch()} />}
         {query.data && bets.length === 0 && (
           <EmptyState title="아직 뽑은 티켓이 없어요" body="홈에서 다음 경기에 첫 티켓을 뽑아보세요." action={<Link to="/">홈으로</Link>} />
         )}

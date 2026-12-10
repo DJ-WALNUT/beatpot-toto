@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { useAuth } from '../auth/AuthContext'
 import EmptyState from '../components/EmptyState'
+import Unreachable from '../components/Unreachable'
 import { api } from '../lib/api'
 import { formatKst, formatNumber } from '../lib/format'
 import type { RankingRow } from '../lib/types'
@@ -88,7 +89,10 @@ export default function RankingPage() {
 
       {rows && rows.length === 0 && <EmptyState title="아직 순위에 오른 사람이 없어요" />}
       {rows && rows.length > 0 && <RankingTable rows={rows} meId={user?.id} />}
-      {!rows && <div aria-busy="true" className={styles.loading} />}
+      {(live.isError || snapshot.isError) && (
+        <Unreachable title="순위를 불러오지 못했어요" onRetry={() => (view === 'live' ? live.refetch() : snapshot.refetch())} />
+      )}
+      {!rows && !live.isError && !snapshot.isError && <div aria-busy="true" className={styles.loading} />}
     </div>
   )
 }

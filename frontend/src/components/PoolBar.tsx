@@ -1,4 +1,4 @@
-import { impliedShares, teamColor } from '../lib/domain'
+import { impliedShares, teamColor, teamTextColor } from '../lib/domain'
 import type { Team } from '../lib/types'
 import styles from './PoolBar.module.css'
 
@@ -24,9 +24,9 @@ export default function PoolBar({ odds, teamA, teamB }: Props) {
         <span style={{ flexGrow: b, background: teamColor(teamB.slug) }} />
       </div>
       <figcaption className={styles.legend} aria-hidden="true">
-        <span style={{ color: teamColor(teamA.slug) }}>{pct(a)}</span>
+        <span style={{ color: teamTextColor(teamA.slug) }}>{pct(a)}</span>
         <span className={styles.mid}>무 {pct(draw)}</span>
-        <span style={{ color: teamColor(teamB.slug) }}>{pct(b)}</span>
+        <span style={{ color: teamTextColor(teamB.slug) }}>{pct(b)}</span>
       </figcaption>
     </figure>
   )

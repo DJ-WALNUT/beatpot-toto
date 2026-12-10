@@ -122,7 +122,7 @@ test('exacta picker requires every battle before enabling slip', async () => {
   expect(screen.queryByRole('region', { name: '베팅 슬립' })).not.toBeInTheDocument()
   await userEvent.click(within(picker).getByRole('radio', { name: '3rd GAME PANIC 쪽' }))
   const slip = screen.getByRole('region', { name: '베팅 슬립' })
-  expect(within(slip).getByText('ROUND1 · 무 · GAME')).toBeInTheDocument()
+  expect(within(slip).getByText('R1 · 무 · GP')).toBeInTheDocument()
 })
 
 test('refetched odds flap and show trend', async () => {
@@ -149,4 +149,12 @@ test('open match polls every 15s; closed match does not', async () => {
   expect(matchRefetchInterval('open')).toBe(15000)
   expect(matchRefetchInterval('closed')).toBe(false)
   expect(matchRefetchInterval('settled')).toBe(false)
+})
+
+test('single-match stubs show the popularity dot', async () => {
+  signIn()
+  vi.stubGlobal('fetch', mockApi(baseRoutes()))
+  renderWithProviders(<App />, { route: '/' })
+  const stub = await screen.findByRole('button', { name: /1st RAY 승리/ })
+  expect(stub.querySelector('[data-dot]')).toBeVisible()
 })

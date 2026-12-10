@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { api, ApiError } from '../lib/api'
 import { errorMessage, payout } from '../lib/domain'
@@ -24,13 +24,52 @@ interface Props {
   oddsFinal: boolean
   balance: number
   config: PublicConfig | undefined
+  /** where the stub was punched; the paper ticket flies from there into the slip */
+  punchedFrom?: DOMRect | null
   onClear: () => void
   onPlaced: () => void
+  /** lets the panel keep a closed-match message visible after this slip unmounts */
+  onClosed?: (message: string) => void
 }
 
 const QUICK = [100, 500, 1000]
 
-export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, config, onClear, onPlaced }: Props) {
+export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, config, punchedFrom, onClear, onPlaced, onClosed }: Props) {
+  const placedTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(placedTimer.current), [])
+  const stubRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const target = stubRef.current?.getBoundingClientRect()
+    if (!punchedFrom || !target || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const ghost = document.createElement('div')
+    ghost.setAttribute('aria-hidden', 'true')
+    Object.assign(ghost.style, {
+      position: 'fixed', left: `${punchedFrom.left}px`, top: `${punchedFrom.top}px`,
+      width: `${punchedFrom.width}px`, height: `${punchedFrom.height}px`,
+      background: 'var(--ticket)', borderRadius: '4px', zIndex: '40', pointerEvents: 'none',
+      transformOrigin: '0 0', boxShadow: '0 10px 24px rgba(0,0,0,0.45)',
+    })
+    document.body.appendChild(ghost)
+    const dx = target.left - punchedFrom.left
+    const dy = target.top - punchedFrom.top
+    const sx = target.width / punchedFrom.width
+    const sy = target.height / punchedFrom.height
+    const anim = ghost.animate?.(
+      [
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.15 },
+      ],
+      { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    )
+    const cleanup = () => ghost.remove()
+    if (anim) anim.onfinish = cleanup
+    else cleanup()
+    return cleanup
+    // fly once per pick (the slip is keyed by selection)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const min = config?.min_stake ?? 100
   const max = config?.max_stake ?? 5000
   const [raw, setRaw] = useState(() => String(Math.min(1000, max)))
@@ -57,7 +96,7 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
       queryClient.invalidateQueries({ queryKey: ['me'] })
       queryClient.invalidateQueries({ queryKey: ['match', matchId] })
       queryClient.invalidateQueries({ queryKey: ['myBets'] })
-      window.setTimeout(() => {
+      placedTimer.current = window.setTimeout(() => {
         setTearing(false)
         onPlaced()
       }, 420)
@@ -65,7 +104,10 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
     onError: (err) => {
       const code = err instanceof ApiError ? err.code : 'network_error'
       setServerError(errorMessage(code, config))
-      if (code === 'betting_closed') queryClient.invalidateQueries({ queryKey: ['match', matchId] })
+      if (code === 'betting_closed') {
+        onClosed?.(errorMessage(code, config))
+        queryClient.invalidateQueries({ queryKey: ['match', matchId] })
+      }
     },
   })
 
@@ -74,7 +116,7 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
 
   return (
     <section className={`${styles.slip} ${tearing ? styles.tearing : ''}`} role="region" aria-label="베팅 슬립">
-      <div className={styles.stub}>
+      <div className={styles.stub} ref={stubRef}>
         <div className={styles.what}>
           <p className={styles.market}>{pick.marketLabel}</p>
           <p className={styles.selection}>{pick.selectionLabel}</p>
@@ -130,7 +172,7 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
         <button
           type="button"
           className={styles.place}
-          disabled={!!problem || place.isPending || !odds}
+          disabled={!!problem || place.isPending || tearing || !odds}
           onClick={() => place.mutate()}
         >
           티켓 뽑기

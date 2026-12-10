@@ -20,6 +20,8 @@ def test_scheduler_registers_jobs(monkeypatch, tmp_path):
         from datetime import datetime, timezone
         delay = scheduler.get_job("private").next_run_time - datetime.now(timezone.utc)
         assert 30 <= delay.total_seconds() <= 120
+        # tick must be scheduled, not added paused (APScheduler treats next_run_time=None as paused)
+        assert scheduler.get_job("tick").next_run_time is not None
         with app.app_context():
             from app.settings_store import update_settings
             update_settings({"private_interval_minutes": 5})

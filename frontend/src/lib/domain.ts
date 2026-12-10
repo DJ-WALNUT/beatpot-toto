@@ -40,7 +40,52 @@ export function shareDot(share: number): number {
   return 4
 }
 
-const shortTeam = (name: string) => name.split(' ')[0]
+const TEAM_SHORT: Record<string, string> = {
+  silkhat: 'SILK',
+  apina_vrames: 'APINA',
+  gigo: 'GiGO',
+  game_panic: 'GP',
+  taitostation_tradz: 'Tradz',
+  round1: 'R1',
+  leisure_land: 'LL',
+}
+
+/** A deliberate short code for tight spaces (exacta cells, labels). */
+export function teamShort(team: { slug: string; name: string }): string {
+  return TEAM_SHORT[team.slug] ?? team.name
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+const PANEL = '#15181d'
+
+/** Lift a colour toward white, keeping its hue, until it reads at 4.5:1 on the panel. */
+export function readableOn(hex: string, bg = PANEL): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex
+  let out = hex.toLowerCase()
+  for (let t = 0.05; contrastRatio(out, bg) < 4.5 && t <= 1; t += 0.05) {
+    const mixed = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16)
+      return Math.round(c + (255 - c) * t).toString(16).padStart(2, '0')
+    })
+    out = `#${mixed.join('')}`
+  }
+  return out
+}
+
+/** Team colour for text; bars and dots keep the raw league colour. */
+export function teamTextColor(slug: string | undefined): string {
+  return readableOn(teamColor(slug))
+}
 
 export function outcomeLabel(o: Outcome | string, match: Pick<MatchSummary, 'team_a' | 'team_b'>): string {
   if (o === 'a') return match.team_a.name
@@ -72,7 +117,7 @@ export function selectionLabel(
   if (market === 'exacta') {
     return selection
       .split('/')
-      .map((o) => (o === 'a' ? shortTeam(match.team_a.name) : o === 'b' ? shortTeam(match.team_b.name) : '무'))
+      .map((o) => (o === 'a' ? teamShort(match.team_a) : o === 'b' ? teamShort(match.team_b) : '무'))
       .join(' · ')
   }
   return outcomeLabel(selection, match)

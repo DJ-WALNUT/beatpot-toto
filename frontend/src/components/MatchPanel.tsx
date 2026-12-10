@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { useAuth } from '../auth/AuthContext'
-import { impliedShares, marketLabel, OUTCOMES, selectionLabel, teamColor } from '../lib/domain'
+import { impliedShares, marketLabel, OUTCOMES, selectionLabel, teamColor, teamTextColor } from '../lib/domain'
 import { countdown, formatKst } from '../lib/format'
 import { useConfig, useNow, useOddsTrend, useStandings } from '../lib/matches'
 import type { MatchDetailResponse, Outcome, StandingRow } from '../lib/types'
@@ -29,8 +29,9 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
   const trends = useOddsTrend(odds)
   const now = useNow()
   const [pick, setPick] = useState<{ market: string; selection: string } | null>(null)
+  const [punchedFrom, setPunchedFrom] = useState<DOMRect | null>(null)
   const [exacta, setExacta] = useState<(Outcome | null)[]>([])
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null)
 
   const open = match.status === 'open' && Date.parse(match.closes_at) > now.getTime()
   const closed = !open
@@ -48,8 +49,9 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
     return () => clearTimeout(t)
   }, [toast])
 
-  const choose = (market: string, selection: string) => {
+  const choose = (market: string, selection: string, from?: DOMRect) => {
     setToast(null)
+    setPunchedFrom(from ?? null)
     if (market !== 'exacta') setExacta([])
     setPick((p) => (p && p.market === market && p.selection === selection ? null : { market, selection }))
   }
@@ -98,7 +100,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
         </p>
 
         <div className={styles.teams}>
-          <div className={styles.team} style={{ color: colorA }}>
+          <div className={styles.team} style={{ color: teamTextColor(match.team_a.slug) }}>
             <strong>{match.team_a.name}</strong>
             {recA && <small>{recA}</small>}
           </div>
@@ -113,7 +115,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
               'VS'
             )}
           </div>
-          <div className={`${styles.team} ${styles.right}`} style={{ color: colorB }}>
+          <div className={`${styles.team} ${styles.right}`} style={{ color: teamTextColor(match.team_b.slug) }}>
             <strong>{match.team_b.name}</strong>
             {recB && <small>{recB}</small>}
           </div>
@@ -130,7 +132,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
         {bettable && (<>
         <div className={styles.sectionHead}>
           <h3>팀 승리</h3>
-          <span>{oddsFinal || closed ? '확정 배당' : '예상 배당'}</span>
+          <span>{oddsFinal ? '확정 배당' : '예상 배당'}</span>
         </div>
         <div className={styles.stubs}>
           {OUTCOMES.map((o, i) => (
@@ -145,7 +147,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
               closed={closed}
               won={match.result === o}
               trend={trends.team?.[o] ?? null}
-              onSelect={() => choose('team', o)}
+              onSelect={(from) => choose('team', o, from)}
             />
           ))}
         </div>
@@ -166,7 +168,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
               selected={pick?.market === `battle:${b.order}` ? pick.selection : null}
               closed={closed}
               showStubs={bettable}
-              onSelect={(o) => choose(`battle:${b.order}`, o)}
+              onSelect={(o, from) => choose(`battle:${b.order}`, o, from)}
             />
           ))}
         </div>
@@ -190,16 +192,18 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
       </Panel>
 
       <aside className={styles.side}>
-        {toast && <p className={styles.toast} role="status">{toast}</p>}
+        {toast && <p className={`${styles.toast} ${toast.tone === 'warn' ? styles.warn : ''}`} role="status">{toast.text}</p>}
         {slip && user && open && (
           <BetSlip
             key={`${slip.market}:${slip.selection}`}
             matchId={match.id}
             pick={slip}
+            punchedFrom={punchedFrom}
             odds={odds[slip.market]?.[slip.selection]}
             oddsFinal={oddsFinal}
             balance={user.balance}
             config={config.data}
+            onClosed={(text) => setToast({ text, tone: 'warn' })}
             onClear={() => {
               setPick(null)
               if (slip.market === 'exacta') setExacta([])
@@ -207,7 +211,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
             onPlaced={() => {
               setPick(null)
               setExacta([])
-              setToast('티켓을 뽑았어요')
+              setToast({ text: '티켓을 뽑았어요', tone: 'ok' })
             }}
           />
         )}

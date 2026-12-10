@@ -1,0 +1,16 @@
+.wrap {
+  padding: 32px var(--gutter);
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  font-weight: 700;
+}
+
+.retry:hover {
+  border-color: var(--brass);
+}

@@ -9,6 +9,8 @@ interface AuthState {
   token: string | null
   user: User | null
   loading: boolean
+  /** /api/me failed for a reason other than a lost session (server down, network) */
+  unreachable: boolean
   login: (username: string, password: string) => Promise<void>
   changePassword: (current: string, next: string) => Promise<void>
   logout: () => void
@@ -80,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token,
       user: me.data ?? null,
       loading: !!token && me.isPending,
+      unreachable: !!token && me.isError,
       login,
       changePassword,
       logout,

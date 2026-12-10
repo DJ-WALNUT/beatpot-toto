@@ -3,12 +3,14 @@ import { Navigate, useLocation } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
 import EmptyState from './EmptyState'
+import Unreachable from './Unreachable'
 
 export default function RequireAuth({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
-  const { token, user, loading } = useAuth()
+  const { token, user, loading, unreachable, refreshMe } = useAuth()
   const location = useLocation()
 
   if (!token) return <Navigate to="/login" replace />
+  if (unreachable) return <Unreachable onRetry={() => refreshMe()} />
   if (loading || !user) return <div aria-busy="true" />
   if (user.must_change_password && location.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />

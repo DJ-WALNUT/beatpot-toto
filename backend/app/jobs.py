@@ -39,7 +39,8 @@ def start_scheduler(app: Flask) -> BackgroundScheduler:
     funcs = {"official": sync_official, "private": sync_private, "tick": tick}
     now = utcnow()
     # private pools attach only to matches the official sync has created, so give official a head start
-    first_run = {"official": now, "private": now + PRIVATE_STARTUP_DELAY, "tick": None}
+    # every job needs a real first run time: APScheduler adds a job with next_run_time=None paused
+    first_run = {"official": now, "private": now + PRIVATE_STARTUP_DELAY, "tick": now + timedelta(minutes=1)}
     for job_id, minutes in _intervals(app).items():
         scheduler.add_job(
             _runner(app, funcs[job_id]), "interval", minutes=minutes, id=job_id,

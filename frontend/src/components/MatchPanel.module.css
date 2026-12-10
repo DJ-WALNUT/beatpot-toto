@@ -51,11 +51,11 @@
 }
 
 .team strong {
-  font-family: var(--font-caps);
-  font-weight: 400;
-  font-size: clamp(26px, 8vw, 36px);
-  line-height: 0.95;
-  letter-spacing: 0.02em;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: clamp(21px, 6.2vw, 30px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
@@ -132,6 +132,11 @@
   font-size: 14px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
   animation: toast-in 240ms var(--ease-out);
+}
+
+.warn {
+  background: var(--danger);
+  color: #fff;
 }
 
 @keyframes toast-in {

@@ -1,4 +1,4 @@
-import { impliedShares, OUTCOMES, teamColor } from '../lib/domain'
+import { impliedShares, OUTCOMES, teamColor, teamTextColor } from '../lib/domain'
 import type { Battle, MatchDetail, Outcome } from '../lib/types'
 import styles from './BattleRow.module.css'
 import type { TrendMap } from '../lib/matches'
@@ -14,7 +14,7 @@ interface Props {
   selected: string | null
   closed: boolean
   showStubs?: boolean
-  onSelect: (selection: Outcome) => void
+  onSelect: (selection: Outcome, from: DOMRect) => void
 }
 
 export default function BattleRow({ battle, match, odds = {}, trends, selected, closed, showStubs = true, onSelect }: Props) {
@@ -41,9 +41,9 @@ export default function BattleRow({ battle, match, odds = {}, trends, selected, 
         )}
       </div>
       <div className={styles.players}>
-        <span className={battle.result === 'a' ? styles.winner : ''} style={{ color: teamColor(match.team_a.slug) }}>{sideA}</span>
+        <span className={battle.result === 'a' ? styles.winner : ''} style={{ color: teamTextColor(match.team_a.slug) }}>{sideA}</span>
         <span className={styles.vs}>vs</span>
-        <span className={battle.result === 'b' ? styles.winner : ''} style={{ color: teamColor(match.team_b.slug) }}>{sideB}</span>
+        <span className={battle.result === 'b' ? styles.winner : ''} style={{ color: teamTextColor(match.team_b.slug) }}>{sideB}</span>
       </div>
       {showStubs && <div className={styles.stubs}>
         {OUTCOMES.map((o, i) => (
@@ -59,7 +59,7 @@ export default function BattleRow({ battle, match, odds = {}, trends, selected, 
             closed={closed}
             won={battle.result === o}
             trend={trends[market]?.[o] ?? null}
-            onSelect={() => onSelect(o)}
+            onSelect={(from) => onSelect(o, from)}
           />
         ))}
       </div>}

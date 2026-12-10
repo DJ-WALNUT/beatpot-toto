@@ -58,7 +58,7 @@ test('labels', () => {
   expect(marketLabel('team', match)).toBe('팀 승리')
   expect(marketLabel('battle:2', match)).toBe('2nd 단승')
   expect(marketLabel('exacta', match)).toBe('연승식')
-  expect(selectionLabel('exacta', 'b/draw/a', match)).toBe('ROUND1 · 무 · GAME')
+  expect(selectionLabel('exacta', 'b/draw/a', match)).toBe('R1 · 무 · GP')
   expect(selectionLabel('battle:1', 'b', match)).toBe('ROUND1')
 })
 
@@ -84,4 +84,19 @@ test('japanese schedule dates read in korean', async () => {
   const { koreanDate } = await import('./format')
   expect(koreanDate('12月23日(水)')).toBe('12월 23일(수)')
   expect(koreanDate('1月11日(月)')).toBe('1월 11일(월)')
+})
+
+test('team text colours stay readable on the panel', async () => {
+  const { teamTextColor, contrastRatio } = await import('./domain')
+  for (const slug of ['silkhat', 'apina_vrames', 'gigo', 'game_panic', 'taitostation_tradz', 'round1', 'leisure_land', 'nope']) {
+    expect(contrastRatio(teamTextColor(slug), '#15181d')).toBeGreaterThanOrEqual(4.5)
+  }
+  expect(teamTextColor('game_panic')).toBe('#f4ae34')
+})
+
+test('team short codes', async () => {
+  const { teamShort } = await import('./domain')
+  expect(teamShort({ slug: 'game_panic', name: 'GAME PANIC' })).toBe('GP')
+  expect(teamShort({ slug: 'taitostation_tradz', name: 'TAITO STATION Tradz' })).toBe('Tradz')
+  expect(teamShort({ slug: 'unknown', name: 'NEW TEAM' })).toBe('NEW TEAM')
 })

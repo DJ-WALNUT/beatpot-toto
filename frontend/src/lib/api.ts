@@ -64,7 +64,7 @@ async function request<T>(path: string, { method = 'GET', body }: { method?: str
 
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    if (res.status === 401 && token) {
+    if (res.status === 401 && token && getToken() === token) {
       setToken(null)
       if (!unauthorizedFired) {
         unauthorizedFired = true

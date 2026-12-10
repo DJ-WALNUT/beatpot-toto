@@ -1,4 +1,4 @@
-import { OUTCOMES, teamColor } from '../lib/domain'
+import { OUTCOMES, teamColor, teamShort } from '../lib/domain'
 import { formatOdds } from '../lib/format'
 import type { MatchDetail, Outcome } from '../lib/types'
 import styles from './ExactaPicker.module.css'
@@ -17,8 +17,8 @@ interface Props {
 export default function ExactaPicker({ match, picks, odds = {}, trend, closed, onChange }: Props) {
   const complete = picks.length === match.battles.length && picks.every(Boolean)
   const key = complete ? picks.join('/') : null
-  const shortA = match.team_a.name.split(' ')[0]
-  const shortB = match.team_b.name.split(' ')[0]
+  const shortA = teamShort(match.team_a)
+  const shortB = teamShort(match.team_b)
 
   const optionName = (label: string, o: Outcome) =>
     o === 'draw' ? `${label} 무승부` : `${label} ${o === 'a' ? match.team_a.name : match.team_b.name} 쪽`

@@ -6,7 +6,7 @@ import GameTabs, { useGame } from '../components/GameTabs'
 import Panel from '../components/Panel'
 import StatusTag from '../components/StatusTag'
 import { api } from '../lib/api'
-import { teamColor } from '../lib/domain'
+import { readableOn, teamColor, teamTextColor } from '../lib/domain'
 import { formatKst, koreanDate } from '../lib/format'
 import { useMatches, useStandings } from '../lib/matches'
 import styles from './ResultsPage.module.css'
@@ -36,11 +36,11 @@ export default function ResultsPage() {
                 <Link to={`/matches/${m.id}`} className={styles.row}>
                   <span className={styles.no}>제{m.number}경기 <time>{formatKst(m.starts_at)}</time></span>
                   <span className={styles.score}>
-                    <b className={m.result === 'a' ? styles.win : ''} style={{ color: teamColor(m.team_a.slug) }}>{m.team_a.name}</b>
+                    <b className={m.result === 'a' ? styles.win : styles.lose} style={{ color: teamTextColor(m.team_a.slug) }}>{m.team_a.name}</b>
                     <span className={styles.pts}>
                       {m.team_points.a ?? '–'}<i>−</i>{m.team_points.b ?? '–'}
                     </span>
-                    <b className={m.result === 'b' ? styles.win : ''} style={{ color: teamColor(m.team_b.slug) }}>{m.team_b.name}</b>
+                    <b className={m.result === 'b' ? styles.win : styles.lose} style={{ color: teamTextColor(m.team_b.slug) }}>{m.team_b.name}</b>
                   </span>
                   <StatusTag status={m.status} result={m.result} />
                 </Link>
@@ -75,9 +75,9 @@ export default function ResultsPage() {
                   <li key={`${r.phase}-${r.num}`}>
                     <span className={styles.when}>제{r.num}경기 · {koreanDate(r.date)}</span>
                     <span>
-                      <b style={{ color: r.teamA.color }}>{r.teamA.name}</b>
+                      <b style={{ color: readableOn(r.teamA.color) }}>{r.teamA.name}</b>
                       <i className={styles.vs}>vs</i>
-                      <b style={{ color: r.teamB.color }}>{r.teamB.name}</b>
+                      <b style={{ color: readableOn(r.teamB.color) }}>{r.teamB.name}</b>
                     </span>
                   </li>
                 ))}
