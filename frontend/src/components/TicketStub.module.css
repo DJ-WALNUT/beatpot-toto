@@ -1,0 +1,136 @@
+.stub {
+  --team: var(--muted);
+  --notch: var(--panel);
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 8px;
+  min-height: 74px;
+  padding: 10px 12px 11px;
+  text-align: left;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  transition: background 180ms var(--ease-out), border-color 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+/* the ticket's side notches, cut in the panel colour */
+.stub::before,
+.stub::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--notch);
+  border: 1px solid var(--line);
+  transition: border-color 180ms var(--ease-out);
+}
+
+.stub::before { left: -6px; clip-path: inset(0 0 0 50%); }
+.stub::after { right: -6px; clip-path: inset(0 50% 0 0); }
+
+.stub:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.stub:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.labelText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  border-radius: 50%;
+  background: var(--team);
+}
+
+.odds {
+  display: flex;
+}
+
+/* punched: the stub becomes paper */
+.selected {
+  background: var(--ticket);
+  border-color: var(--ticket);
+  color: var(--ticket-ink);
+  animation: punch 260ms var(--ease-out);
+}
+
+.selected::before,
+.selected::after {
+  border-color: var(--ticket);
+}
+
+.selected .label {
+  color: color-mix(in srgb, var(--ticket-ink) 70%, transparent);
+}
+
+@keyframes punch {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.015); }
+  100% { transform: none; }
+}
+
+/* closed: odds struck through with a printed hairline */
+.closed {
+  cursor: default;
+  background: transparent;
+}
+
+.closed .odds {
+  position: relative;
+  opacity: 0.7;
+}
+
+.closed .odds::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 1px;
+  background: var(--muted);
+}
+
+.won {
+  border-color: var(--brass);
+  background: color-mix(in srgb, var(--brass) 14%, var(--panel));
+}
+
+.won .odds { opacity: 1; }
+.won .odds::after { display: none; }
+
+.sm {
+  min-height: 44px;
+  padding: 6px 8px;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+}
+
+.sm .label {
+  display: none;
+}
+
+.sm.withLabel .label {
+  display: flex;
+}

@@ -1,0 +1,36 @@
+.pool {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar span {
+  flex-basis: 0;
+  min-width: 3px;
+  transition: flex-grow 600ms var(--ease-out);
+}
+
+.draw {
+  background: var(--line-strong);
+}
+
+.legend {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-caps);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mid {
+  color: var(--muted);
+}

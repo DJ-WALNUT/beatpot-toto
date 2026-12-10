@@ -7,13 +7,14 @@ import { AuthProvider } from '../auth/AuthContext'
 
 export function renderWithProviders(ui: ReactElement, { route = '/' }: { route?: string } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  return render(
+  const result = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[route]}>
         <AuthProvider>{ui}</AuthProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return { ...result, client }
 }
 
 type Handler = (url: string, init?: RequestInit) => { status?: number; body: unknown } | undefined

@@ -1,0 +1,141 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+
+import { api, ApiError } from '../lib/api'
+import { errorMessage, payout } from '../lib/domain'
+import { formatNumber, formatOdds, formatPoints } from '../lib/format'
+import type { PublicConfig } from '../lib/types'
+import styles from './BetSlip.module.css'
+import FlapNumber from './FlapNumber'
+import CountUp from './reactbits/CountUp'
+
+export interface SlipSelection {
+  market: string
+  selection: string
+  marketLabel: string
+  selectionLabel: string
+}
+
+interface Props {
+  matchId: number
+  pick: SlipSelection
+  odds: number | undefined
+  oddsFinal: boolean
+  balance: number
+  config: PublicConfig | undefined
+  onClear: () => void
+  onPlaced: () => void
+}
+
+const QUICK = [100, 500, 1000]
+
+export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, config, onClear, onPlaced }: Props) {
+  const min = config?.min_stake ?? 100
+  const max = config?.max_stake ?? 5000
+  const [raw, setRaw] = useState(() => String(Math.min(1000, max)))
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [tearing, setTearing] = useState(false)
+  const queryClient = useQueryClient()
+
+  useEffect(() => setServerError(null), [pick.market, pick.selection, raw])
+
+  const stake = /^\d+$/.test(raw) ? Number(raw) : NaN
+  const problem = !Number.isFinite(stake)
+    ? '금액을 숫자로 적어주세요'
+    : stake > balance
+      ? '포인트가 부족해요'
+      : stake < min || stake > max
+        ? errorMessage('stake_out_of_range', { min_stake: min, max_stake: max })
+        : null
+  const expected = Number.isFinite(stake) ? payout(stake, odds) : 0
+
+  const place = useMutation({
+    mutationFn: () => api.placeBet({ match_id: matchId, market: pick.market, selection: pick.selection, stake }),
+    onSuccess: () => {
+      setTearing(true)
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+      queryClient.invalidateQueries({ queryKey: ['match', matchId] })
+      queryClient.invalidateQueries({ queryKey: ['myBets'] })
+      window.setTimeout(() => {
+        setTearing(false)
+        onPlaced()
+      }, 420)
+    },
+    onError: (err) => {
+      const code = err instanceof ApiError ? err.code : 'network_error'
+      setServerError(errorMessage(code, config))
+      if (code === 'betting_closed') queryClient.invalidateQueries({ queryKey: ['match', matchId] })
+    },
+  })
+
+  const bump = (n: number) => setRaw(String(Math.min(max, (Number.isFinite(stake) ? stake : 0) + n)))
+  const allIn = () => setRaw(String(Math.max(0, Math.min(max, balance))))
+
+  return (
+    <section className={`${styles.slip} ${tearing ? styles.tearing : ''}`} role="region" aria-label="베팅 슬립">
+      <div className={styles.stub}>
+        <div className={styles.what}>
+          <p className={styles.market}>{pick.marketLabel}</p>
+          <p className={styles.selection}>{pick.selectionLabel}</p>
+        </div>
+        <div className={styles.oddsBox}>
+          <span className={styles.oddsLabel}>{oddsFinal ? '확정 배당' : '예상 배당'}</span>
+          <FlapNumber value={odds ? formatOdds(odds) : '—'} tone="ticket" size="md" />
+        </div>
+        <button type="button" className={styles.close} onClick={onClear} aria-label="선택 지우기">
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className={styles.body}>
+        <div className={styles.stakeRow}>
+          <label htmlFor="stake" className={styles.stakeLabel}>베팅 금액</label>
+          <div className={styles.stakeInput}>
+            <input id="stake" inputMode="numeric" value={raw} onChange={(e) => setRaw(e.target.value.replace(/[^\d]/g, ''))} />
+            <span>pt</span>
+          </div>
+        </div>
+        <div className={styles.quick}>
+          {QUICK.map((n) => (
+            <button key={n} type="button" onClick={() => bump(n)}>+{formatNumber(n)}</button>
+          ))}
+          <button type="button" onClick={allIn}>최대</button>
+        </div>
+
+        <dl className={styles.sums}>
+          <div>
+            <dt>{oddsFinal ? '지급' : '예상 지급'}</dt>
+            <dd>
+              <span className="sr-only">{`${oddsFinal ? '지급' : '예상 지급'} ${formatPoints(expected)}`}</span>
+              <span aria-hidden="true" className={styles.payout}>
+                <CountUp to={expected} duration={0.35} separator="," trigger="load" />
+                <small>pt</small>
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>잔고</dt>
+            <dd className={styles.balance}>
+              {formatNumber(balance)} → <b>{Number.isFinite(stake) ? formatPoints(Math.max(balance - stake, 0)) : '—'}</b>
+            </dd>
+          </div>
+        </dl>
+        {!oddsFinal && <p className={styles.note}>배당은 마감 때 확정돼요. 지금 숫자는 예상치예요.</p>}
+
+        {(problem || serverError) && (
+          <p className={styles.error} role="alert">{serverError ?? problem}</p>
+        )}
+
+        <button
+          type="button"
+          className={styles.place}
+          disabled={!!problem || place.isPending || !odds}
+          onClick={() => place.mutate()}
+        >
+          티켓 뽑기
+        </button>
+      </div>
+    </section>
+  )
+}

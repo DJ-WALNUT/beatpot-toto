@@ -8,6 +8,17 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// jsdom has no IntersectionObserver (React Bits CountUp uses motion's useInView).
+if (!('IntersectionObserver' in window)) {
+  class IO {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() { return [] }
+  }
+  Object.defineProperty(window, 'IntersectionObserver', { writable: true, value: IO })
+}
+
 // jsdom has no matchMedia; default to "motion allowed". Tests override per case.
 if (!window.matchMedia) {
   Object.defineProperty(window, 'matchMedia', {
