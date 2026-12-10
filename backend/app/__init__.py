@@ -34,4 +34,8 @@ def create_app(config_overrides: dict | None = None) -> Flask:
         from .auth import bootstrap_admin
         bootstrap_admin()
 
+    if app.config.get("SCHEDULER_ENABLED"):
+        from .jobs import start_scheduler
+        start_scheduler(app)
+
     return app
