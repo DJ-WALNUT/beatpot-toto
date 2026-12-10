@@ -102,7 +102,7 @@ export default function MatchPanel({ data }: { data: MatchDetailResponse }) {
           </div>
           <div className={styles.vs}>
             {match.team_points.a !== null ? (
-              <span className={styles.final}>
+              <span className={styles.final} role="img" aria-label={`최종 점수 ${match.team_points.a} 대 ${match.team_points.b}`}>
                 {match.team_points.a}
                 <i>−</i>
                 {match.team_points.b}

@@ -1,0 +1,113 @@
+.ticket {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+/* notches on the perforation line above the footer */
+.ticket::before,
+.ticket::after {
+  content: '';
+  position: absolute;
+  bottom: 40px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.ticket::before { left: -7px; clip-path: inset(0 0 0 50%); }
+.ticket::after { right: -7px; clip-path: inset(0 50% 0 0); }
+
+.main {
+  min-width: 0;
+}
+
+.market {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.selection {
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.context {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.facts dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 2px 0 0;
+  font-family: var(--font-caps);
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.status {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+.time {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.foot > :last-child:not(.time):not(.status) {
+  margin-left: auto;
+}
+
+.pending .status { background: color-mix(in srgb, var(--brass) 18%, var(--panel)); color: var(--brass); }
+
+.won {
+  border-color: var(--brass-dim);
+  background: color-mix(in srgb, var(--brass) 7%, var(--panel));
+}
+
+.won .status { background: var(--brass); color: var(--ticket-ink); }
+.won .pay { color: var(--brass); }
+
+.lost { opacity: 0.72; }
+
+.cancelled .selection,
+.refunded .selection {
+  text-decoration: line-through;
+  text-decoration-color: var(--muted);
+}
