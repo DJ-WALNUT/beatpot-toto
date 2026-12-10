@@ -1,0 +1,252 @@
+.source {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.more {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.rankRow {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+}
+
+.rankRow:first-child {
+  border-top: 0;
+}
+
+.pos {
+  font-family: var(--font-caps);
+  font-size: 18px;
+  color: var(--brass);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.draw {
+  color: var(--muted);
+}
+
+.odds {
+  font-family: var(--font-caps);
+  font-size: 18px;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.votes {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.winnerRow .pos,
+.winnerRow .odds {
+  color: var(--brass);
+}
+
+.winnerRow .votes {
+  color: var(--brass);
+  font-weight: 700;
+}
+
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-bottom: 1px solid var(--line);
+  margin: -4px 0 10px;
+}
+
+.tabs button {
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--brass);
+}
+
+.phase {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.first {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.first li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+}
+
+.teamName {
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.share {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.share i {
+  display: block;
+  height: 100%;
+}
+
+.note {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.recentRow {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.recent li:first-child .recentRow {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.recentNo {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recentScore {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.recentScore b {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.recentScore b:last-child {
+  text-align: right;
+}
+
+.recentScore b.win {
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: var(--brass);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.pts {
+  font-family: var(--font-caps);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pts i {
+  font-style: normal;
+  color: var(--muted);
+  margin: 0 5px;
+}
+
+.crowd {
+  margin: 0;
+  display: grid;
+}
+
+.crowd > div {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+}
+
+.crowd > div:first-child {
+  border-top: 0;
+}
+
+.crowd dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.crowd dd {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}

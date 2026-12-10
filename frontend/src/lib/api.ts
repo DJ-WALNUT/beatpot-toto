@@ -7,6 +7,7 @@ import type {
   MatchDetail,
   MatchDetailResponse,
   MatchSummary,
+  Predictions,
   PublicConfig,
   RankingRow,
   ScheduleRow,
@@ -104,6 +105,7 @@ export const api = {
   standings: (game: string) =>
     request<{ rows: StandingRow[]; fetched_at: string | null }>(`/api/standings?game=${enc(game)}`),
   ranking: () => request<{ rows: RankingRow[] }>('/api/ranking'),
+  predictions: (game: string) => request<Predictions>(`/api/predictions?game=${enc(game)}`),
   snapshots: () => request<{ snapshots: SnapshotMeta[] }>('/api/ranking/snapshots'),
   snapshot: (id: number) => request<{ snapshot: Snapshot }>(`/api/ranking/snapshots/${id}`),
 

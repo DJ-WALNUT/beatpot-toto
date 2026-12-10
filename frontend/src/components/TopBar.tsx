@@ -40,6 +40,9 @@ export default function TopBar() {
           {open && (
             <div className={styles.menu} role="menu">
               <p className={styles.who}>{user.nickname}</p>
+              <Link role="menuitem" to="/guide" className={styles.menuItem} onClick={() => setOpen(false)}>
+                베팅 가이드
+              </Link>
               <Link role="menuitem" to="/change-password" className={styles.menuItem} onClick={() => setOpen(false)}>
                 비밀번호 바꾸기
               </Link>

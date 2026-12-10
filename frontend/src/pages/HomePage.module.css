@@ -90,3 +90,26 @@
     padding: 24px 0 0;
   }
 }
+
+.extras {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.extras:empty {
+  display: none;
+}
+
+.footer {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  padding: 8px 0 4px;
+}
+
+@media (min-width: 960px) {
+  .extras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

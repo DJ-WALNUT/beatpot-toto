@@ -1,0 +1,95 @@
+.page {
+  display: grid;
+  gap: 14px;
+  padding: 20px var(--gutter) 0;
+  max-width: 720px;
+}
+
+.head {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.head h1 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.head p {
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 60ch;
+}
+
+.page p,
+.page li,
+.page dd {
+  font-size: 14px;
+  line-height: 1.65;
+  max-width: 65ch;
+}
+
+.page p + p,
+.page ul + p,
+.page dl + p {
+  margin-top: 10px;
+}
+
+.page ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.page li::marker {
+  color: var(--brass);
+}
+
+.page b {
+  color: var(--ink);
+}
+
+.terms {
+  margin: 0 0 10px;
+  display: grid;
+}
+
+.terms > div {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.terms > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.terms dt {
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.terms dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.example {
+  padding: 10px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 960px) {
+  .page {
+    padding: 28px 0 0;
+  }
+}

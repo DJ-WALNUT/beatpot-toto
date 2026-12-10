@@ -2,7 +2,10 @@ import { Link } from 'react-router'
 
 import EmptyState from '../components/EmptyState'
 import GameTabs, { useGame } from '../components/GameTabs'
+import ExactaRanking from '../components/ExactaRanking'
 import MatchPanel from '../components/MatchPanel'
+import PredictionsPanel from '../components/PredictionsPanel'
+import RecentResults from '../components/RecentResults'
 import StatusTag from '../components/StatusTag'
 import Unreachable from '../components/Unreachable'
 import { teamTextColor } from '../lib/domain'
@@ -33,6 +36,14 @@ export default function HomePage() {
         {featured && detail.data && <MatchPanel key={detail.data.match.id} data={detail.data} />}
         {featured && detail.isPending && <div className={styles.skeleton} aria-busy="true" />}
 
+        <div className={styles.extras}>
+          {detail.data?.external?.exacta_ranking && (
+            <ExactaRanking match={detail.data.match} ranking={detail.data.external.exacta_ranking} />
+          )}
+          <PredictionsPanel game={game} />
+          {matches.data && <RecentResults matches={matches.data} />}
+        </div>
+
         {others.length > 0 && (
           <section className={styles.others} aria-labelledby="other-matches">
             <h2 id="other-matches">다른 경기</h2>
@@ -54,6 +65,10 @@ export default function HomePage() {
             </ul>
           </section>
         )}
+
+        <p className={styles.footer}>
+          처음이라면 <Link to="/guide">베팅 가이드</Link>부터 읽어보세요.
+        </p>
       </div>
     </div>
   )

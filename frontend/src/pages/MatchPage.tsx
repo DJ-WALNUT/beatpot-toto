@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import BetTicket from '../components/BetTicket'
+import CrowdStats from '../components/CrowdStats'
 import EmptyState from '../components/EmptyState'
 import MatchPanel from '../components/MatchPanel'
 import { api, ApiError } from '../lib/api'
@@ -47,6 +48,7 @@ export default function MatchPage() {
         <ChevronLeft size={18} aria-hidden="true" /> {match.game_type.toUpperCase()} 홈
       </Link>
       <MatchPanel key={match.id} data={query.data} />
+      {query.data.external?.stats && <CrowdStats match={match} stats={query.data.external.stats} />}
       <section className={styles.mine} aria-label="이 경기에 건 티켓">
         <h2>이 경기에 건 티켓</h2>
         {error && <p className={styles.error} role="alert">{error}</p>}

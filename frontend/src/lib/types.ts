@@ -65,6 +65,7 @@ export interface MatchDetailResponse {
   odds_final: boolean
   ext_fetched_at: string | null
   my_bets: Bet[]
+  external?: ExternalData
 }
 
 export type BetStatus = 'pending' | 'won' | 'lost' | 'refunded' | 'cancelled'
@@ -153,4 +154,45 @@ export interface BattlePatch {
   points_a?: number | null
   points_b?: number | null
   played?: boolean
+}
+
+export interface MarketTeam {
+  id: string
+  name: string
+  color: string | null
+}
+
+export interface MarketOption {
+  key: string
+  teams: MarketTeam[]
+  odds: number
+  pool: number
+  share: number
+}
+
+export interface PredictionMarket {
+  stages: { stage: number; weight: number; match_number: number; state: string; closes_at: string | null }[]
+  current: { stage: number; weight: number; closes_at: string | null; max_choices: number; max_stake: number; options: MarketOption[] }
+}
+
+export interface Predictions {
+  first: PredictionMarket | null
+  top4: PredictionMarket | null
+  fetched_at: string | null
+}
+
+export interface CrowdStats {
+  team: { odds: number | null; result: Outcome | null; total_votes: number | null; correct: number | null }
+  battles: { order: number; result: Outcome | null; odds: number | null; total_votes: number | null; correct: number | null }[]
+  exacta: {
+    winning_odds: number | null
+    total_votes: number | null
+    correct: number | null
+    combos: { picks: string[]; odds: number; votes: number; is_winner: boolean }[]
+  }
+}
+
+export interface ExternalData {
+  exacta_ranking: { picks: string[]; odds: number }[] | null
+  stats: CrowdStats | null
 }
