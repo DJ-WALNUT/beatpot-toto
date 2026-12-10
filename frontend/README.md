@@ -23,7 +23,9 @@ If the API is somewhere else, create a `.env.local` file with `VITE_API_BASE_URL
    - Root directory: `frontend`
    - Build command: `npm run build`
    - Build output directory: `dist`
-3. Environment variable (Production and Preview): `VITE_API_BASE_URL` = the backend domain (e.g. `https://toto-api.example.com`, no trailing slash). **Required**: a production build without it stops with an error instead of quietly pointing at localhost.
+3. Environment variables (Production and Preview), no trailing slash on either. **Both are required**: a production build stops with an error if one is missing.
+   - `VITE_API_BASE_URL` = the backend domain (e.g. `https://toto-api.example.com`)
+   - `VITE_SITE_URL` = this site's own address (e.g. `https://beatpot-toto.pages.dev` or your custom domain). Used for the link-preview (Open Graph) image and URL.
 4. After deploying, add the Pages address (e.g. `https://beatpot-toto.pages.dev`, or your custom domain) to the backend's `CORS_ORIGINS`, then restart the container.
 
 `public/_redirects` sends every path to `index.html`, so refreshing a page or opening a link directly works.
@@ -42,3 +44,9 @@ If the API is somewhere else, create a `.env.local` file with `VITE_API_BASE_URL
 | `src/components/reactbits/CountUp.tsx` | React Bits CountUp (from the official registry) |
 
 Fonts are self-hosted: Pretendard (npm), Bebas Neue and Alfa Slab One (`src/styles/fonts`).
+
+## Link previews (Open Graph)
+
+`index.html` carries Open Graph and Twitter card tags. The card image is `public/og.png` (1200×630, rendered from an HTML card in the app's own design; provenance is embedded in the file).
+KakaoTalk caches previews: after changing the image, refresh it with the Kakao developers [share debugger](https://developers.kakao.com/tool/debugger/sharing).
+The page also says `noindex, nofollow`, so search engines don't list this friends-only app (link previews still work).

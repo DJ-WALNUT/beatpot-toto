@@ -23,7 +23,7 @@ Everything else (starting points, refills, odds blending, bet limits and stake s
 
 ## Deploying on Synology (Container Manager, docker-compose.yml)
 
-1. In File Station, create the data folder: `/volume1/docker/beatpot-toto/data` (outside the project folder, so it survives a rebuild).
+1. In File Station, create the data folder: `/volume1/docker/beatpot/beatoto/data` (outside the project folder, so it survives a rebuild).
    If your shared folder lives elsewhere, change the left side of `volumes:` in `docker-compose.yml`.
 2. Upload the `backend/` folder to the NAS (e.g. `/volume1/docker/beatpot-toto/backend`).
 3. Copy `.env.example` to `.env` in that same folder and fill it in (`.env` is not in the repo):
@@ -44,7 +44,7 @@ Everything else (starting points, refills, odds blending, bet limits and stake s
 
 ## Backup
 
-Stop the container, then copy `beatpot.db` from the data folder (`/volume1/docker/beatpot-toto/data` by default). The DB runs in WAL mode, so if `beatpot.db-wal` and `beatpot.db-shm` exist, copy them together with it.
+Stop the container, then copy `beatpot.db` from the data folder (`/volume1/docker/beatpot/beatoto/data` by default). The DB runs in WAL mode, so if `beatpot.db-wal` and `beatpot.db-shm` exist, copy them together with it.
 
 ## Local development
 
