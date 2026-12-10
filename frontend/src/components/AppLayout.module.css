@@ -1,0 +1,15 @@
+.shell {
+  min-height: 100dvh;
+}
+
+.main {
+  padding: 0 0 calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (min-width: 960px) {
+  .main {
+    padding: 0 32px 48px 128px;
+  }
+}

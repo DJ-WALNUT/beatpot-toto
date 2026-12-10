@@ -1,0 +1,16 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+.open { background: var(--brass); color: var(--ticket-ink); }
+.scheduled { background: var(--panel-2); color: var(--muted); }
+.closed { background: var(--ink); color: var(--ticket-ink); }
+.settled { background: color-mix(in srgb, var(--ok) 22%, var(--panel)); color: var(--ok); }
+.void { background: color-mix(in srgb, var(--danger) 22%, var(--panel)); color: var(--danger); }

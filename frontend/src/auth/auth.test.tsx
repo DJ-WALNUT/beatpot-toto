@@ -46,7 +46,10 @@ test('must_change_password user is redirected to /change-password', async () => 
 test('change password stores the new token', async () => {
   localStorage.setItem('bt_token', 'tok1')
   vi.stubGlobal('fetch', mockApi({
-    '/api/me': { user: user({ must_change_password: true }) },
+    // the server answers per token: the new token belongs to a user who already changed it
+    '/api/me': (_url, init) => ({
+      body: { user: user({ must_change_password: !String((init?.headers as Record<string, string>)?.Authorization).includes('tok2') }) },
+    }),
     'POST /api/auth/change-password': { token: 'tok2', user: user() },
     '/api/config': { min_stake: 100, max_stake: 5000 },
     '/api/matches': { matches: [] },

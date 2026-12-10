@@ -1,21 +1,20 @@
 import { Route, Routes } from 'react-router'
 
-import { useAuth } from './auth/AuthContext'
+import AppLayout from './components/AppLayout'
+import EmptyState from './components/EmptyState'
 import RequireAuth from './components/RequireAuth'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import LoginPage from './pages/LoginPage'
-
-function Home() {
-  const { user } = useAuth()
-  return <main className="num">{user?.balance.toLocaleString('ko-KR')}</main>
-}
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
-      <Route path="*" element={<RequireAuth><Home /></RequireAuth>} />
+      <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+        <Route index element={<div />} />
+        <Route path="*" element={<EmptyState title="없는 페이지예요" />} />
+      </Route>
     </Routes>
   )
 }

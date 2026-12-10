@@ -1,0 +1,26 @@
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  height: 46px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-caps);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  padding-top: 3px;
+  transition: color 160ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--brass);
+}
