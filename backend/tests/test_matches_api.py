@@ -77,3 +77,57 @@ def test_my_bets_include_battles(client, monkeypatch):
 def test_public_config_includes_step(client):
     u = make_user("alice")
     assert client.get("/api/config", headers=auth_header(u)).get_json()["stake_step"] == 100
+
+
+def _store(key, data):
+    from app.extensions import db
+    from app.models import PrivateCache
+    db.session.add(PrivateCache(key=key, data=data, fetched_at=NOW))
+    db.session.commit()
+
+
+def _market(options):
+    return {"stages": [{"stage": 1, "weight": 1.5, "match_number": 1, "state": "past", "closes_at": None},
+                       {"stage": 2, "weight": 1.3, "match_number": 5, "state": "open", "closes_at": "2026-12-23T11:00:00+00:00"}],
+            "current": {"stage": 2, "weight": 1.3, "closes_at": "2026-12-23T11:00:00+00:00", "max_choices": 1,
+                        "max_stake": 300, "options": options}}
+
+
+def test_predictions_shape_and_sorting(client):
+    u = make_user("alice")
+    t = lambda name: {"id": name, "name": name, "color": "#123456"}
+    _store("outright", {"sdvx": {
+        "first": _market([{"key": "x", "teams": [t("X")], "odds": 9.0, "pool": 100},
+                          {"key": "y", "teams": [t("Y")], "odds": 2.0, "pool": 300}]),
+        "top4": _market([{"key": f"k{i}", "teams": [t("A"), t("B"), t("C"), t("D")], "odds": 10.0 + i, "pool": 1} for i in range(14)]),
+    }})
+    body = client.get("/api/predictions?game=sdvx", headers=auth_header(u)).get_json()
+    opts = body["first"]["current"]["options"]
+    assert [o["key"] for o in opts] == ["y", "x"]
+    assert opts[0]["share"] == 0.75
+    assert len(body["top4"]["current"]["options"]) == 10
+    assert body["fetched_at"].endswith("Z")
+
+
+def test_predictions_empty(client):
+    u = make_user("alice")
+    assert client.get("/api/predictions?game=sdvx", headers=auth_header(u)).get_json() == {"first": None, "top4": None, "fetched_at": None}
+
+
+def test_match_detail_external(client):
+    u = make_user("alice")
+    m = make_open_match(NOW)
+    _store("exacta_ranking", {"sdvx": {"phase": "regular", "number": 4, "ranking": [{"picks": ["a", "b", "a"], "odds": 5.4}]}})
+    _store("history", {"sdvx:regular:4": {"team": {"odds": 2.0, "result": "a", "total_votes": 10, "correct": 4},
+                                          "battles": [], "exacta": {"winning_odds": None, "total_votes": 0, "correct": 0, "combos": []}}})
+    ext = client.get(f"/api/matches/{m.id}", headers=auth_header(u)).get_json()["external"]
+    assert ext["exacta_ranking"][0]["odds"] == 5.4
+    assert ext["stats"]["team"]["correct"] == 4
+
+
+def test_match_detail_external_absent(client):
+    u = make_user("alice")
+    m = make_open_match(NOW, number=7)
+    _store("exacta_ranking", {"sdvx": {"phase": "regular", "number": 4, "ranking": [{"picks": ["a"], "odds": 1.5}]}})
+    ext = client.get(f"/api/matches/{m.id}", headers=auth_header(u)).get_json()["external"]
+    assert ext == {"exacta_ranking": None, "stats": None}
