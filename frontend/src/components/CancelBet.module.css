@@ -1,0 +1,51 @@
+.cancel {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cancel:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.question {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.yes {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--danger);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.yes:disabled,
+.cancel:disabled {
+  opacity: 0.5;
+}
+
+.error {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}

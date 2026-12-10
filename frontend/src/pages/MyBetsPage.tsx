@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import BetTicket from '../components/BetTicket'
 import StakeEditor from '../components/StakeEditor'
+import CancelBet from '../components/CancelBet'
 import EmptyState from '../components/EmptyState'
 import Unreachable from '../components/Unreachable'
 import { GAMES } from '../components/GameTabs'
@@ -86,7 +87,7 @@ export default function MyBetsPage() {
             bet={b}
             match={b.match}
             action={b.status === 'pending' && b.match.status === 'open' && Date.parse(b.match.closes_at) > Date.now()
-              ? <StakeEditor bet={b} />
+              ? <><StakeEditor bet={b} /><CancelBet bet={b} /></>
               : undefined}
             context={
               <Link to={`/matches/${b.match.id}`}>

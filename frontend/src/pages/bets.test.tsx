@@ -116,3 +116,51 @@ test('closed or settled tickets offer no stake change', async () => {
   const ticket = await screen.findByRole('article')
   expect(within(ticket).queryByRole('button', { name: '금액 수정' })).not.toBeInTheDocument()
 })
+
+test('a pending ticket can be cancelled from the history after confirming', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  let cancelled = false
+  let deletes = 0
+  vi.stubGlobal('fetch', mockApi(routes({
+    '/api/bets/me': () => ({ body: { bets: [bw({ id: 1, status: cancelled ? 'cancelled' : 'pending' })] } }),
+    'DELETE /api/bets/1': () => {
+      deletes += 1
+      cancelled = true
+      return { body: { bet: bw({ id: 1, status: 'cancelled' }), balance: 10000 } }
+    },
+  })))
+  renderWithProviders(<App />, { route: '/bets' })
+  const ticket = await screen.findByRole('article')
+  await userEvent.click(within(ticket).getByRole('button', { name: '베팅 취소' }))
+  // one tap only asks; nothing is sent until the second
+  expect(deletes).toBe(0)
+  await userEvent.click(within(ticket).getByRole('button', { name: '아니요' }))
+  expect(within(ticket).getByRole('button', { name: '베팅 취소' })).toBeInTheDocument()
+  await userEvent.click(within(ticket).getByRole('button', { name: '베팅 취소' }))
+  await userEvent.click(within(ticket).getByRole('button', { name: '취소할게요' }))
+  await waitFor(() => expect(deletes).toBe(1))
+  expect(await screen.findByText('결과를 기다리는 티켓이 없어요.')).toBeInTheDocument()
+})
+
+test('a cancel the server refuses shows why', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes({
+    '/api/bets/me': { bets: [bw({ id: 1, status: 'pending' })] },
+    'DELETE /api/bets/1': { status: 400, body: { error: 'not_cancellable' } },
+  })))
+  renderWithProviders(<App />, { route: '/bets' })
+  const ticket = await screen.findByRole('article')
+  await userEvent.click(within(ticket).getByRole('button', { name: '베팅 취소' }))
+  await userEvent.click(within(ticket).getByRole('button', { name: '취소할게요' }))
+  expect(await within(ticket).findByText('이미 마감됐거나 취소할 수 없는 베팅이에요')).toBeInTheDocument()
+})
+
+test('closed tickets offer no cancel', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  vi.stubGlobal('fetch', mockApi(routes({
+    '/api/bets/me': { bets: [bw({ id: 1, status: 'pending', match: summary({ status: 'closed' }) })] },
+  })))
+  renderWithProviders(<App />, { route: '/bets' })
+  const ticket = await screen.findByRole('article')
+  expect(within(ticket).queryByRole('button', { name: '베팅 취소' })).not.toBeInTheDocument()
+})
