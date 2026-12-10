@@ -39,7 +39,11 @@ def get_match(match_id: int):
 @bp.get("/config")
 @login_required
 def public_config():
-    return jsonify({"min_stake": int(get_setting("min_stake")), "max_stake": int(get_setting("max_stake"))})
+    return jsonify({
+        "min_stake": int(get_setting("min_stake")),
+        "max_stake": int(get_setting("max_stake")),
+        "stake_step": int(get_setting("stake_step")),
+    })
 
 
 @bp.get("/schedule")

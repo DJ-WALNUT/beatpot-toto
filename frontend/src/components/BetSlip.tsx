@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { api, ApiError } from '../lib/api'
-import { errorMessage, payout } from '../lib/domain'
+import { defaultStake, errorMessage, payout } from '../lib/domain'
 import { formatNumber, formatOdds, formatPoints } from '../lib/format'
 import type { PublicConfig } from '../lib/types'
 import styles from './BetSlip.module.css'
@@ -85,7 +85,8 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
 
   const min = config?.min_stake ?? 100
   const max = config?.max_stake ?? 5000
-  const [raw, setRaw] = useState(() => String(Math.min(1000, max)))
+  const step = config?.stake_step ?? 100
+  const [raw, setRaw] = useState(() => String(defaultStake(config, balance)))
   const [serverError, setServerError] = useState<string | null>(null)
   const [tearing, setTearing] = useState(false)
   const queryClient = useQueryClient()
@@ -98,8 +99,10 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
     : stake > balance
       ? '포인트가 부족해요'
       : stake < min || stake > max
-        ? errorMessage('stake_out_of_range', { min_stake: min, max_stake: max })
-        : null
+        ? errorMessage('stake_out_of_range', { min_stake: min, max_stake: max, stake_step: step })
+        : step > 1 && stake % step !== 0
+          ? errorMessage('stake_not_on_step', { min_stake: min, max_stake: max, stake_step: step })
+          : null
   const expected = Number.isFinite(stake) ? payout(stake, odds) : 0
 
   const place = useMutation({
@@ -125,7 +128,7 @@ export default function BetSlip({ matchId, pick, odds, oddsFinal, balance, confi
   })
 
   const bump = (n: number) => setRaw(String(Math.min(max, (Number.isFinite(stake) ? stake : 0) + n)))
-  const allIn = () => setRaw(String(Math.max(0, Math.min(max, balance))))
+  const allIn = () => setRaw(String(Math.max(0, Math.floor(Math.min(max, balance) / step) * step)))
 
   return (
     <section className={`${styles.slip} ${tearing ? styles.tearing : ''}`} role="region" aria-label="베팅 슬립">

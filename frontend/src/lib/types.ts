@@ -88,6 +88,7 @@ export interface BetWithMatch extends Bet {
 export interface PublicConfig {
   min_stake: number
   max_stake: number
+  stake_step: number
 }
 
 export interface RankingRow {

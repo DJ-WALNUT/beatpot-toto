@@ -23,7 +23,7 @@ If the API is somewhere else, create a `.env.local` file with `VITE_API_BASE_URL
    - Root directory: `frontend`
    - Build command: `npm run build`
    - Build output directory: `dist`
-3. Environment variable (Production and Preview): `VITE_API_BASE_URL` = the backend domain (e.g. `https://toto-api.example.com`, no trailing slash)
+3. Environment variable (Production and Preview): `VITE_API_BASE_URL` = the backend domain (e.g. `https://toto-api.example.com`, no trailing slash). **Required**: a production build without it stops with an error instead of quietly pointing at localhost.
 4. After deploying, add the Pages address (e.g. `https://beatpot-toto.pages.dev`, or your custom domain) to the backend's `CORS_ORIGINS`, then restart the container.
 
 `public/_redirects` sends every path to `index.html`, so refreshing a page or opening a link directly works.

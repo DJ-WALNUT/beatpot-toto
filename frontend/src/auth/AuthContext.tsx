@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 
-import { api, getToken, setOnUnauthorized, setToken } from '../lib/api'
+import { api, getToken, resetUnauthorized, setOnUnauthorized, setToken } from '../lib/api'
 import type { User } from '../lib/types'
 
 interface AuthState {
@@ -31,13 +31,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     navigate('/login', { replace: true })
   }, [navigate, queryClient])
 
+  // one handler for the app's lifetime; a ref keeps navigate current without re-registering
+  const navigateRef = useRef(navigate)
+  navigateRef.current = navigate
   useEffect(() => {
     setOnUnauthorized(() => {
       setTokenState(null)
       queryClient.clear()
-      navigate('/login', { replace: true })
+      navigateRef.current('/login', { replace: true })
     })
-  }, [navigate, queryClient])
+    resetUnauthorized()
+  }, [queryClient])
 
   const me = useQuery({
     queryKey: ['me', token],
@@ -48,15 +52,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const adopt = useCallback(
     (newToken: string, user: User) => {
       setToken(newToken)
-      setOnUnauthorized(() => {
-        setTokenState(null)
-        queryClient.clear()
-        navigate('/login', { replace: true })
-      })
+      resetUnauthorized()
       queryClient.setQueryData(['me', newToken], user)
       setTokenState(newToken)
     },
-    [navigate, queryClient],
+    [queryClient],
   )
 
   const login = useCallback(

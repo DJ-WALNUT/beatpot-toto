@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { useAuth } from '../../auth/AuthContext'
 import Panel from '../../components/Panel'
 import { api, ApiError } from '../../lib/api'
 import { formatNumber } from '../../lib/format'
@@ -14,11 +15,14 @@ const CREATE_ERRORS: Record<string, string> = {
 
 function UserRow({ user }: { user: AdminUser }) {
   const queryClient = useQueryClient()
+  const { user: me } = useAuth()
+  const isMe = me?.id === user.id
   const [temp, setTemp] = useState('')
   const [note, setNote] = useState<string | null>(null)
   const patch = useMutation({
     mutationFn: (body: Parameters<typeof api.adminPatchUser>[1]) => api.adminPatchUser(user.id, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'users'] }),
+    onError: (err) => setNote(`바꾸지 못했어요 (${err instanceof ApiError ? err.code : 'network_error'})`),
   })
 
   return (
@@ -33,7 +37,13 @@ function UserRow({ user }: { user: AdminUser }) {
         </span>
       </div>
       <div className={styles.actions}>
-        <button type="button" className={styles.ghost} onClick={() => patch.mutate({ is_active: !user.is_active })}>
+        <button
+          type="button"
+          className={styles.ghost}
+          disabled={isMe}
+          title={isMe ? '내 계정은 비활성화할 수 없어요' : undefined}
+          onClick={() => patch.mutate({ is_active: !user.is_active })}
+        >
           {user.is_active ? '비활성화' : '다시 활성화'}
         </button>
         <button type="button" className={styles.ghost} onClick={() => patch.mutate({ in_ranking: !user.in_ranking })}>
@@ -56,7 +66,7 @@ function UserRow({ user }: { user: AdminUser }) {
           비밀번호 초기화
         </button>
       </div>
-      {note && <p className={styles.ok}>{note}</p>}
+      {note && <p className={note.startsWith('바꾸지') ? styles.error : styles.ok} role="status">{note}</p>}
     </li>
   )
 }

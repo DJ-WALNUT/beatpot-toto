@@ -143,3 +143,10 @@ def test_concurrent_bets_no_overdraw(tmp_path):
         assert db.session.get(User, user_id).balance == 500
         assert Bet.query.count() == 1
         db.engine.dispose()
+
+
+def test_stake_must_follow_step(app):
+    u = make_user("alice")
+    m = make_open_match(NOW)
+    assert _err(place_bet, u, m.id, "team", "a", 150, NOW) == "stake_not_on_step"
+    assert place_bet(u, m.id, "team", "a", 200, NOW).stake == 200

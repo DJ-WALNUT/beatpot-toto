@@ -43,9 +43,13 @@ export function setToken(token: string | null) {
 let onUnauthorized: () => void = () => {}
 let unauthorizedFired = false
 
-/** Called once per lost session (the first 401), never in a loop. */
+/** Register the lost-session handler. Re-registering does not re-arm it. */
 export function setOnUnauthorized(fn: () => void) {
   onUnauthorized = fn
+}
+
+/** Arm the handler for a new session: it fires once on that session's first 401. */
+export function resetUnauthorized() {
   unauthorizedFired = false
 }
 

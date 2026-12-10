@@ -29,6 +29,7 @@ const GROUPS: { title: string; fields: { key: string; label: string; help: strin
     fields: [
       { key: 'min_stake', label: '1회 최소 베팅', help: 'pt' },
       { key: 'max_stake', label: '1회 최대 베팅', help: 'pt' },
+      { key: 'stake_step', label: '베팅 단위', help: '이 단위로만 걸 수 있어요 (pt)' },
       { key: 'close_offset_minutes', label: '마감 시점', help: '경기 시작 몇 분 전에 마감할지' },
     ],
   },

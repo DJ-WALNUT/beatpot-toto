@@ -19,7 +19,7 @@ Virtual points only. Nothing is connected to money.
 | `TZ` | | Default `Asia/Seoul` (logs only; the DB is always UTC) |
 | `SCHEDULER_ENABLED` | | Default `true`. Runs automatic scraping, closing and settlement |
 
-Everything else (starting points, refills, odds blending, bet limits, ranking weights, scrape intervals) is changed on the admin page (`/api/admin/settings`).
+Everything else (starting points, refills, odds blending, bet limits and stake step (default 100pt), ranking weights, scrape intervals) is changed on the admin page (`/api/admin/settings`).
 
 ## Deploying on Synology (Container Manager)
 

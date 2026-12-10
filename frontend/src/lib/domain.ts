@@ -133,6 +133,8 @@ export function errorMessage(code: string, cfg?: PublicConfig | null): string {
       return cfg
         ? `베팅은 ${formatNumber(cfg.min_stake)}~${formatNumber(cfg.max_stake)}pt 사이로 걸 수 있어요`
         : '베팅 금액을 확인해 주세요'
+    case 'stake_not_on_step':
+      return `베팅은 ${formatNumber(cfg?.stake_step ?? 100)}pt 단위로 걸 수 있어요`
     case 'invalid_selection':
     case 'invalid_market':
       return '선택을 다시 확인해 주세요'
@@ -147,4 +149,17 @@ export function errorMessage(code: string, cfg?: PublicConfig | null): string {
     default:
       return `문제가 생겼어요 (${code})`
   }
+}
+
+export const DEFAULT_STAKE = 500
+
+/** The slip's opening stake: 500pt, or the most the balance covers on the step. */
+export function defaultStake(cfg: PublicConfig | undefined, balance: number): number {
+  const min = cfg?.min_stake ?? 100
+  const max = cfg?.max_stake ?? 5000
+  const step = cfg?.stake_step ?? 100
+  const base = Math.min(DEFAULT_STAKE, max)
+  if (balance >= base) return base
+  const affordable = Math.floor(balance / step) * step
+  return affordable >= min ? affordable : base
 }

@@ -1,3 +1,5 @@
+import math
+
 from .extensions import db
 from .models import Setting
 
@@ -11,6 +13,7 @@ DEFAULTS: dict = {
     "max_odds": 200.0,
     "min_stake": 100,
     "max_stake": 5000,
+    "stake_step": 100,
     "close_offset_minutes": 0,
     "rank_weight_points": 1.0,
     "rank_weight_roi": 1.0,
@@ -47,7 +50,10 @@ def _coerce(key: str, value):
         if kind is float:
             if isinstance(value, bool):
                 raise ValueError
-            return float(value)
+            number = float(value)
+            if not math.isfinite(number):
+                raise ValueError
+            return number
         return str(value)
     except (TypeError, ValueError):
         raise ValueError(f"invalid value for {key}: {value!r}")

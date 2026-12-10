@@ -21,3 +21,13 @@ def test_update_unknown_key_raises(app):
 def test_update_bad_value_raises(app):
     with pytest.raises(ValueError):
         update_settings({"min_stake": "abc"})
+
+
+def test_non_finite_floats_rejected(app):
+    for bad in ("nan", "inf", "-inf", float("nan")):
+        with pytest.raises(ValueError):
+            update_settings({"blend_cap": bad})
+
+
+def test_stake_step_default(app):
+    assert get_setting("stake_step") == 100

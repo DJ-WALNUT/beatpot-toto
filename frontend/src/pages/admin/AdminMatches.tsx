@@ -20,12 +20,21 @@ function ResultEditor({ match, onDone }: { match: AdminMatch; onDone: () => void
 
   const save = useMutation({
     mutationFn: () => {
-      const patches: BattlePatch[] = battles
-        .filter((b) => b.a !== '' || b.b !== '')
-        .map((b) => ({ order: b.order, points_a: toInt(b.a), points_b: toInt(b.b), played: true }))
+      const original = new Map(match.battles.map((b) => [b.order, b]))
+      const patches: BattlePatch[] = battles.flatMap((b): BattlePatch[] => {
+        if (b.a !== '' || b.b !== '') return [{ order: b.order, points_a: toInt(b.a), points_b: toInt(b.b), played: true }]
+        const was = original.get(b.order)
+        // both cells emptied on a battle that had a score: un-play it
+        return was && (was.played || was.points_a !== null || was.points_b !== null)
+          ? [{ order: b.order, points_a: null, points_b: null, played: false }]
+          : []
+      })
+      const teamField = (v: string, was: number | null) => (v !== '' ? toInt(v) : was !== null ? null : undefined)
+      const pa = teamField(team.a, match.team_points.a)
+      const pb = teamField(team.b, match.team_points.b)
       return api.adminPatchMatch(match.id, {
-        ...(team.a !== '' ? { team_points_a: toInt(team.a) } : {}),
-        ...(team.b !== '' ? { team_points_b: toInt(team.b) } : {}),
+        ...(pa !== undefined ? { team_points_a: pa } : {}),
+        ...(pb !== undefined ? { team_points_b: pb } : {}),
         ...(patches.length ? { battles: patches } : {}),
       })
     },
@@ -71,7 +80,7 @@ function ResultEditor({ match, onDone }: { match: AdminMatch; onDone: () => void
           </label>
         </div>
       ))}
-      <p className={styles.meta}>매치 승패는 포인트로 자동 판정돼요. 저장한 뒤 "정산"을 눌러야 지급돼요.</p>
+      <p className={styles.meta}>매치 승패는 포인트로 자동 판정돼요. 칸을 비우고 저장하면 그 점수는 지워져요. 저장한 뒤 "정산"을 눌러야 지급돼요.</p>
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.actions}>
         <button type="submit" className={styles.primary} disabled={invalid || save.isPending}>결과 저장</button>

@@ -78,6 +78,9 @@ def place_bet(user: User, match_id: int, market: str, selection: str, stake: int
     s = get_all_settings()
     if not isinstance(stake, int) or isinstance(stake, bool) or not (int(s["min_stake"]) <= stake <= int(s["max_stake"])):
         raise BetError("stake_out_of_range")
+    step = int(s["stake_step"])
+    if step > 1 and stake % step != 0:
+        raise BetError("stake_not_on_step")
 
     bet = Bet(user_id=user.id, match_id=match.id, market=market, selection=selection, stake=stake, status="pending")
     db.session.add(bet)
