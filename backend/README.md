@@ -15,7 +15,7 @@ Virtual points only. Nothing is connected to money.
 | `SECRET_KEY` | ✅ | JWT signing key. Use a random string of 32+ characters |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | ✅ (first start) | The admin account is created on first start if it doesn't exist |
 | `CORS_ORIGINS` | ✅ | Frontend address(es), comma-separated. Example: `https://beatpot-toto.pages.dev` |
-| `DATABASE_URL` | | Uses this DB if set (e.g. PostgreSQL). Otherwise SQLite at `/app/data/beatpot.db` |
+| `DATABASE_URL` | | Uses this DB if set (e.g. PostgreSQL). Otherwise SQLite at `$DATA_DIR/beatpot.db` (`/data` in docker-compose) |
 | `TZ` | | Default `Asia/Seoul` (logs only; the DB is always UTC) |
 | `SCHEDULER_ENABLED` | | Default `true`. Runs automatic scraping, closing and settlement |
 
