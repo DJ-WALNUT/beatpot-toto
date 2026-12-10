@@ -72,6 +72,7 @@ To run without scraping, set `SCHEDULER_ENABLED=false`. You can trigger a scrape
 | GET | `/api/bets/me` | My bets |
 | GET | `/api/schedule`, `/api/standings?game=` | Schedule, official standings |
 | GET | `/api/ranking`, `/api/ranking/snapshots[/<id>]` | Group ranking, saved ranking announcements |
+| POST | `/api/admin/users/<id>/points` | `{amount, memo?}`: grant (positive) or revoke (negative) points; counts toward the ranking; cannot push a balance below 0 |
 | * | `/api/admin/...` | Users, settings, scrape status/manual run, match edits, settle/resettle/void, ranking announcements |
 
 Markets: `team`, `battle:<order>`, `exacta` (selection like `"b/draw/a"`). Outcomes: `a` / `draw` / `b`.

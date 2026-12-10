@@ -116,6 +116,8 @@ export const api = {
     id: number,
     patch: Partial<{ nickname: string; is_active: boolean; in_ranking: boolean; reset_password: string }>,
   ) => request<{ user: AdminUser }>(`/api/admin/users/${id}`, { method: 'PATCH', body: patch }),
+  adminAdjustPoints: (id: number, amount: number, memo?: string) =>
+    request<{ user: AdminUser }>(`/api/admin/users/${id}/points`, { method: 'POST', body: { amount, ...(memo ? { memo } : {}) } }),
   adminSettings: () => request<{ settings: Settings }>('/api/admin/settings'),
   adminPutSettings: (changes: Settings) =>
     request<{ settings: Settings }>('/api/admin/settings', { method: 'PUT', body: changes }),

@@ -42,3 +42,48 @@ def test_admin_list_and_patch(client):
     body = res.get_json()["user"]
     assert body["nickname"] == "Bobby" and body["must_change_password"] is True
     assert client.post("/api/auth/login", json={"username": "bob", "password": "temp9"}).status_code == 200
+
+
+def test_admin_grant_points(client):
+    admin = make_user("admin", admin=True)
+    bob = make_user("bob", balance=1000)
+    res = client.post(f"/api/admin/users/{bob.id}/points", headers=auth_header(admin), json={"amount": 500, "memo": "이벤트 우승"})
+    assert res.status_code == 200
+    assert res.get_json()["user"]["balance"] == 1500
+    entry = LedgerEntry.query.filter_by(user_id=bob.id, reason="admin").one()
+    assert (entry.delta, entry.ref) == (500, "이벤트 우승")
+
+
+def test_admin_revoke_points(client):
+    admin = make_user("admin", admin=True)
+    bob = make_user("bob", balance=1000)
+    res = client.post(f"/api/admin/users/{bob.id}/points", headers=auth_header(admin), json={"amount": -300})
+    assert res.get_json()["user"]["balance"] == 700
+
+
+def test_admin_revoke_cannot_go_negative(client):
+    admin = make_user("admin", admin=True)
+    bob = make_user("bob", balance=200)
+    res = client.post(f"/api/admin/users/{bob.id}/points", headers=auth_header(admin), json={"amount": -300})
+    assert res.status_code == 400 and res.get_json() == {"error": "would_go_negative"}
+    from app.extensions import db
+    assert db.session.get(User, bob.id).balance == 200
+
+
+def test_admin_points_validation(client):
+    admin = make_user("admin", admin=True)
+    bob = make_user("bob")
+    h = auth_header(admin)
+    for bad in (0, "500", 1.5, True, None, 10_000_001):
+        res = client.post(f"/api/admin/users/{bob.id}/points", headers=h, json={"amount": bad})
+        assert res.status_code == 400 and res.get_json() == {"error": "invalid_amount"}, bad
+    assert client.post("/api/admin/users/999/points", headers=h, json={"amount": 5}).status_code == 404
+    assert client.post(f"/api/admin/users/{bob.id}/points", headers=auth_header(bob), json={"amount": 5}).status_code == 403
+
+
+def test_granted_points_count_in_ranking(client):
+    from app.services.ranking_service import current_ranking
+    admin = make_user("admin", admin=True)
+    bob = make_user("bob", balance=1000)
+    client.post(f"/api/admin/users/{bob.id}/points", headers=auth_header(admin), json={"amount": 500})
+    assert current_ranking()[0]["adjusted"] == 1500

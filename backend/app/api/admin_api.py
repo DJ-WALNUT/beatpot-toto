@@ -71,6 +71,30 @@ def patch_user(user_id: int):
     return jsonify({"user": _admin_user_dict(user)})
 
 
+MAX_ADMIN_POINTS = 10_000_000
+
+
+@bp.post("/users/<int:user_id>/points")
+@admin_required
+@serialized
+def adjust_points(user_id: int):
+    """Grant (positive) or revoke (negative) points by hand. Counts toward the ranking like any balance."""
+    user = db.session.get(User, user_id)
+    if user is None:
+        return error("not_found", 404)
+    data = request.get_json(silent=True) or {}
+    amount = data.get("amount") if isinstance(data, dict) else None
+    if not isinstance(amount, int) or isinstance(amount, bool) or amount == 0 or abs(amount) > MAX_ADMIN_POINTS:
+        return error("invalid_amount", 400)
+    memo = str(data.get("memo") or "").strip()[:50] or None
+    if not apply_delta(user.id, amount, "admin", memo, require_funds=amount < 0):
+        db.session.rollback()
+        return error("would_go_negative", 400)
+    db.session.commit()
+    db.session.refresh(user)
+    return jsonify({"user": _admin_user_dict(user)})
+
+
 # --- settings -------------------------------------------------------------
 
 @bp.get("/settings")

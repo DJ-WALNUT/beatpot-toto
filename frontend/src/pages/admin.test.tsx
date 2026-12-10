@@ -115,3 +115,31 @@ test('result editor sends integer points', async () => {
     battles: [{ order: 1, points_a: 0, points_b: 4, played: true }],
   })
 })
+
+test('admin grants and revokes points for a user', async () => {
+  localStorage.setItem('bt_token', 'tok')
+  const bob = { ...ME, id: 2, username: 'bob', nickname: '밥', balance: 1000, is_active: true, in_ranking: true }
+  const posts: unknown[] = []
+  vi.stubGlobal('fetch', mockApi(routes({
+    '/api/admin/users': { users: [{ ...ADMIN, is_active: true, in_ranking: false }, bob] },
+    'POST /api/admin/users/2/points': (_u: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body))
+      posts.push(body)
+      if (body.amount < -1000) return { status: 400, body: { error: 'would_go_negative' } }
+      return { body: { user: { ...bob, balance: 1000 + body.amount } } }
+    },
+  })))
+  renderWithProviders(<App />, { route: '/admin' })
+  const rows = await screen.findAllByRole('listitem')
+  const bobRow = rows.find((r) => within(r).queryByText('밥'))!
+  await userEvent.type(within(bobRow).getByLabelText('밥 포인트'), '500')
+  await userEvent.type(within(bobRow).getByLabelText('밥 메모'), '이벤트 우승')
+  await userEvent.click(within(bobRow).getByRole('button', { name: '지급' }))
+  await waitFor(() => expect(posts).toEqual([{ amount: 500, memo: '이벤트 우승' }]))
+  expect(await within(bobRow).findByText('500pt 지급했어요 · 잔고 1,500pt')).toBeInTheDocument()
+
+  await userEvent.clear(within(bobRow).getByLabelText('밥 포인트'))
+  await userEvent.type(within(bobRow).getByLabelText('밥 포인트'), '-2000')
+  await userEvent.click(within(bobRow).getByRole('button', { name: '회수' }))
+  expect(await within(bobRow).findByText('잔고보다 많이 회수할 수 없어요')).toBeInTheDocument()
+})

@@ -67,7 +67,75 @@ function UserRow({ user }: { user: AdminUser }) {
         </button>
       </div>
       {note && <p className={note.startsWith('바꾸지') ? styles.error : styles.ok} role="status">{note}</p>}
+      <PointsForm user={user} />
     </li>
+  )
+}
+
+const POINT_ERRORS: Record<string, string> = {
+  would_go_negative: '잔고보다 많이 회수할 수 없어요',
+  invalid_amount: '금액을 확인해 주세요',
+}
+
+/** Grant (positive) or revoke (negative) points by hand; it counts toward the ranking. */
+function PointsForm({ user }: { user: AdminUser }) {
+  const queryClient = useQueryClient()
+  const [raw, setRaw] = useState('')
+  const [memo, setMemo] = useState('')
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const amount = /^-?\d+$/.test(raw.trim()) ? Number(raw.trim()) : NaN
+  const valid = Number.isInteger(amount) && amount !== 0
+  const revoking = valid && amount < 0
+
+  const adjust = useMutation({
+    mutationFn: () => api.adminAdjustPoints(user.id, amount, memo.trim() || undefined),
+    onSuccess: (r) => {
+      setResult({
+        ok: true,
+        text: `${formatNumber(Math.abs(amount))}pt ${revoking ? '회수' : '지급'}했어요 · 잔고 ${formatNumber(r.user.balance)}pt`,
+      })
+      setRaw('')
+      setMemo('')
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      queryClient.invalidateQueries({ queryKey: ['ranking'] })
+    },
+    onError: (err) => {
+      const code = err instanceof ApiError ? err.code : 'network_error'
+      setResult({ ok: false, text: POINT_ERRORS[code] ?? `처리하지 못했어요 (${code})` })
+    },
+  })
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    setResult(null)
+    if (valid) adjust.mutate()
+  }
+
+  return (
+    <form className={styles.points} onSubmit={submit} aria-label={`${user.nickname} 포인트 지급`}>
+      <input
+        className={`${styles.input} ${styles.small}`}
+        style={{ width: 110 }}
+        inputMode="numeric"
+        placeholder="+500 / -300"
+        aria-label={`${user.nickname} 포인트`}
+        value={raw}
+        onChange={(e) => setRaw(e.target.value.replace(/[^\d-]/g, ''))}
+      />
+      <input
+        className={`${styles.input} ${styles.small}`}
+        style={{ width: 150, textAlign: 'left' }}
+        placeholder="메모 (선택)"
+        maxLength={50}
+        aria-label={`${user.nickname} 메모`}
+        value={memo}
+        onChange={(e) => setMemo(e.target.value)}
+      />
+      <button type="submit" className={`${styles.ghost} ${revoking ? styles.danger : ''}`} disabled={!valid || adjust.isPending}>
+        {revoking ? '회수' : '지급'}
+      </button>
+      {result && <p className={result.ok ? styles.ok : styles.error} role="status">{result.text}</p>}
+    </form>
   )
 }
 
