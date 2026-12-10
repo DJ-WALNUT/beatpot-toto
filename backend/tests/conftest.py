@@ -23,6 +23,47 @@ def app():
 
 
 @pytest.fixture
+def file_app(tmp_path):
+    """App on a file-backed SQLite DB, for tests that need several threads to share one database."""
+    app = create_app({
+        "TESTING": True,
+        "SQLALCHEMY_DATABASE_URI": "sqlite:///" + str(tmp_path / "threads.db"),
+        "SCHEDULER_ENABLED": False,
+        "SECRET_KEY": "test-secret-key-that-is-at-least-32-bytes",
+        "ADMIN_USERNAME": None,
+    })
+    yield app
+    with app.app_context():
+        db.session.remove()
+        db.engine.dispose()
+
+
+def run_concurrently(app, fn, n=2):
+    """Run fn() in n threads released together by a barrier; returns each thread's result or exception."""
+    import threading
+
+    barrier = threading.Barrier(n)
+    results = [None] * n
+
+    def worker(i):
+        with app.app_context():
+            barrier.wait()
+            try:
+                results[i] = fn()
+            except Exception as exc:  # noqa: BLE001 - surfaced to the test
+                results[i] = exc
+            finally:
+                db.session.remove()
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return results
+
+
+@pytest.fixture
 def client(app):
     return app.test_client()
 
@@ -48,4 +89,4 @@ def make_user(username, nickname=None, password="pw1234", admin=False, balance=1
 
 
 def auth_header(user) -> dict:
-    return {"Authorization": f"Bearer {issue_token(user.id)}"}
+    return {"Authorization": f"Bearer {issue_token(user)}"}

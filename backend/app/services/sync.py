@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urljoin
 
 from ..extensions import db
+from ..locking import money_lock
 from ..models import Battle, Match, Player, ScheduleCache, ScrapeStatus, Standing, Team
 from ..scrapers.fetch import fetch_html
 from ..scrapers.official import (
@@ -119,98 +120,113 @@ def _apply_official_match(om: OfficialMatch, teams: dict[str, Team], url: str, n
 
 
 def _settle_if_ready(match: Match, now: datetime) -> None:
+    """Auto-settle only with complete results; partial results stay 'closed' for the admin (review I4)."""
+    from .closing import close_due_matches  # lazy: closing imports this module
+    from .settlement import results_complete, settle_match
+
     if match.result is None:
         return
     if match.status == "open" and now >= match.closes_at:
-        from .closing import close_due_matches  # lazy: closing depends on betting, which depends on sync's models
         close_due_matches(now)
-    if match.status == "closed":
-        from .settlement import settle_match
+    if match.status == "closed" and results_complete(match):
         settle_match(match.id)
 
 
-def sync_official(now: datetime) -> dict:
-    status = _status("official")
-    status.last_run_at = now
-    base = str(get_setting("season_base_url"))
-    try:
-        index_html = fetch_html(urljoin(base, "index.html"))
-        roster = parse_roster(index_html)
-        teams = _upsert_roster(roster)
-        # Commit before every network fetch: an open SQLite write transaction would block bets
-        # and the private sync for as long as the download takes.
+def _fetch(url: str) -> str:
+    """Network fetch with no write transaction open, so bets and other syncs are never blocked."""
+    db.session.commit()
+    return fetch_html(url)
+
+
+def _record(source: str, now: datetime, *, success: bool, error: str | None) -> None:
+    with money_lock:
+        status = _status(source)
+        status.last_run_at = now
+        if success:
+            status.last_success_at = now
+        status.last_error = error
         db.session.commit()
 
-        try:
-            standings_html = fetch_html(urljoin(base, "ranking/index.html"))
-            for game_type, rows in parse_standings(standings_html).items():
-                standing = db.session.get(Standing, game_type) or Standing(game_type=game_type)
-                standing.rows, standing.fetched_at = [asdict(r) for r in rows], now
-                db.session.add(standing)
+
+def sync_official(now: datetime) -> dict:
+    base = str(get_setting("season_base_url"))
+    season_year = int(get_setting("season_start_year"))
+    try:
+        index_html = _fetch(urljoin(base, "index.html"))
+        roster = parse_roster(index_html)
+        with money_lock:
+            teams = _upsert_roster(roster)
             db.session.commit()
+
+        try:
+            rows_by_game = parse_standings(_fetch(urljoin(base, "ranking/index.html")))
+            with money_lock:
+                for game_type, rows in rows_by_game.items():
+                    standing = db.session.get(Standing, game_type) or Standing(game_type=game_type)
+                    standing.rows, standing.fetched_at = [asdict(r) for r in rows], now
+                    db.session.add(standing)
+                db.session.commit()
         except Exception as exc:  # standings are display-only; keep syncing matches
             db.session.rollback()
             log.warning("standings fetch failed: %s", exc)
 
         page_errors, synced = [], 0
-        season_year = int(get_setting("season_start_year"))
         for entry in parse_schedule(index_html):
             if _entry_is_final(entry.phase, entry.number):
                 continue
             url = urljoin(base, entry.path)
             try:
-                official_matches = parse_match_page(fetch_html(url), roster, season_year)
+                official_matches = parse_match_page(_fetch(url), roster, season_year)
             except Exception as exc:
                 log.warning("match page failed %s: %s", entry.path, exc)
                 page_errors.append(entry.path)
                 continue
-            for om in official_matches:
-                match = _apply_official_match(om, teams, url, now)
-                if match is not None:
-                    synced += 1
-                    _settle_if_ready(match, now)
-            db.session.commit()
+            with money_lock:
+                for om in official_matches:
+                    match = _apply_official_match(om, teams, url, now)
+                    if match is not None:
+                        synced += 1
+                        _settle_if_ready(match, now)
+                db.session.commit()
     except Exception as exc:
         db.session.rollback()
         log.exception("official sync failed")
-        status = _status("official")
-        status.last_run_at = now
-        status.last_error = f"{type(exc).__name__}: {exc}"
-        db.session.commit()
-        return {"error": status.last_error}
+        error = f"{type(exc).__name__}: {exc}"
+        _record("official", now, success=False, error=error)
+        return {"error": error}
 
-    status = _status("official")
-    status.last_success_at = now
-    status.last_error = f"pages: {', '.join(page_errors)}" if page_errors else None
-    db.session.commit()
+    _record("official", now, success=True, error=f"pages: {', '.join(page_errors)}" if page_errors else None)
     return {"matches": synced, "page_errors": page_errors}
 
 
 def sync_private(now: datetime) -> dict:
-    status = _status("private")
-    status.last_run_at = now
+    url = str(get_setting("private_base_url"))
     try:
-        data = parse_private_index(fetch_html(str(get_setting("private_base_url"))))
+        data = parse_private_index(_fetch(url))
     except Exception as exc:
-        status.last_error = f"{type(exc).__name__}: {exc}"
-        db.session.commit()
-        return {"error": status.last_error}
+        db.session.rollback()
+        error = f"{type(exc).__name__}: {exc}"
+        _record("private", now, success=False, error=error)
+        return {"error": error}
     if not data.matches:
-        status.last_error = "empty_parse"
-        db.session.commit()
+        _record("private", now, success=False, error="empty_parse")
         return {"error": "empty_parse"}
 
     updated = 0
-    for game_type, pm in data.matches.items():
-        match = Match.query.filter_by(game_type=game_type, phase=pm.phase, number=pm.number).first()
-        if match is None or match.status != "open":
-            continue
-        match.ext_pools = pm.pools
-        match.ext_fetched_at = now
-        updated += 1
-    cache = db.session.get(ScheduleCache, 1) or ScheduleCache(id=1)
-    cache.rows, cache.fetched_at = data.schedule, now
-    db.session.add(cache)
-    status.last_success_at, status.last_error = now, None
-    db.session.commit()
+    with money_lock:
+        for game_type, pm in data.matches.items():
+            match = Match.query.filter_by(game_type=game_type, phase=pm.phase, number=pm.number).first()
+            if match is None:
+                continue
+            db.session.refresh(match)
+            if match.status != "open":
+                continue
+            match.ext_pools = pm.pools
+            match.ext_fetched_at = now
+            updated += 1
+        cache = db.session.get(ScheduleCache, 1) or ScheduleCache(id=1)
+        cache.rows, cache.fetched_at = data.schedule, now
+        db.session.add(cache)
+        db.session.commit()
+    _record("private", now, success=True, error=None)
     return {"updated": updated}

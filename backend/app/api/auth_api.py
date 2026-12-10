@@ -15,7 +15,7 @@ def login():
     user = User.query.filter_by(username=str(data.get("username", ""))).first()
     if user is None or not user.is_active or not check_password(user.password_hash, str(data.get("password", ""))):
         return error("invalid_credentials", 401)
-    return jsonify({"token": issue_token(user.id), "user": user_to_dict(user)})
+    return jsonify({"token": issue_token(user), "user": user_to_dict(user)})
 
 
 @bp.post("/auth/change-password")
@@ -29,8 +29,9 @@ def change_password():
         return error("password_too_short", 400)
     g.user.password_hash = hash_password(new_pw)
     g.user.must_change_password = False
+    g.user.token_version += 1  # other sessions (and the old token) stop working
     db.session.commit()
-    return jsonify({"user": user_to_dict(g.user)})
+    return jsonify({"token": issue_token(g.user), "user": user_to_dict(g.user)})
 
 
 @bp.get("/me")

@@ -1,10 +1,11 @@
 from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import func
+from sqlalchemy import func, update
 
 from ..extensions import db
 from ..ledger import apply_delta
+from ..locking import serialized
 from ..models import Bet, Match, User
 from ..odds import OUTCOMES, market_selections, mixed_odds
 from ..settings_store import get_all_settings
@@ -61,6 +62,7 @@ def _validate_selection(match: Match, market: str, selection: str) -> None:
         raise BetError("invalid_selection")
 
 
+@serialized
 def place_bet(user: User, match_id: int, market: str, selection: str, stake: int,
               now: datetime | None = None) -> Bet:
     now = now or utcnow()
@@ -69,6 +71,7 @@ def place_bet(user: User, match_id: int, market: str, selection: str, stake: int
     match = db.session.get(Match, match_id)
     if match is None:
         raise BetError("match_not_found")
+    db.session.refresh(match)  # under money_lock: see the latest status, never a stale cached "open"
     if match.status != "open" or now >= match.closes_at:
         raise BetError("betting_closed")
     _validate_selection(match, market, selection)
@@ -86,13 +89,25 @@ def place_bet(user: User, match_id: int, market: str, selection: str, stake: int
     return bet
 
 
+@serialized
 def cancel_bet(user: User, bet_id: int, now: datetime | None = None) -> Bet:
     now = now or utcnow()
     bet = db.session.get(Bet, bet_id)
-    if (bet is None or bet.user_id != user.id or bet.status != "pending"
-            or bet.match.status != "open" or now >= bet.match.closes_at):
+    if bet is None or bet.user_id != user.id:
         raise BetError("not_cancellable")
-    bet.status = "cancelled"
+    db.session.refresh(bet)
+    db.session.refresh(bet.match)
+    if bet.match.status != "open" or now >= bet.match.closes_at:
+        raise BetError("not_cancellable")
+    # Claim the transition atomically: only one caller can move this bet out of "pending".
+    claimed = db.session.execute(
+        update(Bet).where(Bet.id == bet.id, Bet.user_id == user.id, Bet.status == "pending")
+        .values(status="cancelled").execution_options(synchronize_session=False)
+    ).rowcount
+    if claimed != 1:
+        db.session.rollback()
+        raise BetError("not_cancellable")
     apply_delta(user.id, bet.stake, "cancel", f"bet:{bet.id}")
     db.session.commit()
+    db.session.refresh(bet)
     return bet

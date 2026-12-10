@@ -41,7 +41,7 @@ Everything else (starting points, refills, odds blending, bet limits, ranking we
 
 ## Backup
 
-Copy `/app/data/beatpot.db` (the NAS volume folder). Copying while the container is stopped is safest.
+Stop the container, then copy `beatpot.db` from `/app/data` (the NAS volume folder). The DB runs in WAL mode, so if `beatpot.db-wal` and `beatpot.db-shm` exist, copy them together with it.
 
 ## Local development
 

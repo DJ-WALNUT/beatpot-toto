@@ -4,6 +4,7 @@ from sqlalchemy import func
 from ..auth import admin_required, error, hash_password, user_to_dict
 from ..extensions import db
 from ..ledger import apply_delta
+from ..locking import serialized
 from ..models import Bet, Match, ScrapeStatus, User
 from ..scrapers.official import battle_result
 from ..services.closing import freeze_match
@@ -65,6 +66,7 @@ def patch_user(user_id: int):
     if data.get("reset_password"):
         user.password_hash = hash_password(str(data["reset_password"]))
         user.must_change_password = True
+        user.token_version += 1  # log out every existing session of this user
     db.session.commit()
     return jsonify({"user": _admin_user_dict(user)})
 
@@ -132,13 +134,53 @@ def _get_match(match_id: int) -> Match | None:
     return db.session.get(Match, match_id)
 
 
+def _is_points(value) -> bool:
+    return value is None or (isinstance(value, int) and not isinstance(value, bool))
+
+
+def _validate_match_patch(data, match: Match) -> str | None:
+    """Return an error code, or None if the body is well-formed (review I3)."""
+    if not isinstance(data, dict):
+        return "invalid_request"
+    for key in ("team_points_a", "team_points_b"):
+        if key in data and not _is_points(data[key]):
+            return "invalid_value"
+    if "result" in data and data["result"] not in (None, "a", "draw", "b"):
+        return "invalid_value"
+    battles = data.get("battles", [])
+    if not isinstance(battles, list):
+        return "invalid_value"
+    by_order = {b.order: b for b in match.battles}
+    for item in battles:
+        if not isinstance(item, dict) or item.get("order") not in by_order:
+            return "invalid_battle"
+        if not all(_is_points(item[k]) for k in ("points_a", "points_b") if k in item):
+            return "invalid_value"
+        if "played" in item and not isinstance(item["played"], bool):
+            return "invalid_value"
+        battle = by_order[item["order"]]
+        played = item.get("played", battle.played)
+        points_a = item.get("points_a", battle.points_a)
+        points_b = item.get("points_b", battle.points_b)
+        if played and battle_result(points_a, points_b) is None:
+            return "invalid_value"
+    return None
+
+
 @bp.patch("/matches/<int:match_id>")
 @admin_required
+@serialized
 def patch_match(match_id: int):
     match = _get_match(match_id)
     if match is None:
         return error("not_found", 404)
-    data = request.get_json(silent=True) or {}
+    db.session.refresh(match)
+    data = request.get_json(silent=True)
+    if data is None:
+        data = {}
+    problem = _validate_match_patch(data, match)
+    if problem:
+        return error(problem, 400)
 
     status = data.get("status")
     if status == "open":
@@ -157,9 +199,7 @@ def patch_match(match_id: int):
 
     by_order = {b.order: b for b in match.battles}
     for item in data.get("battles") or []:
-        battle = by_order.get(item.get("order"))
-        if battle is None:
-            return error("invalid_battle", 400)
+        battle = by_order[item["order"]]
         if "points_a" in item:
             battle.points_a = item["points_a"]
         if "points_b" in item:

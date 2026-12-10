@@ -20,8 +20,8 @@ def check_password(pw_hash: str, pw: str) -> bool:
     return check_password_hash(pw_hash, pw)
 
 
-def issue_token(user_id: int) -> str:
-    payload = {"sub": str(user_id), "exp": utcnow() + TOKEN_TTL}
+def issue_token(user: User) -> str:
+    payload = {"sub": str(user.id), "ver": user.token_version, "exp": utcnow() + TOKEN_TTL}
     return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
 
 
@@ -38,7 +38,7 @@ def _current_user() -> User | None:
         user = db.session.get(User, int(payload["sub"]))
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or payload.get("ver") != user.token_version:
         return None
     return user
 

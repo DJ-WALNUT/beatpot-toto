@@ -16,6 +16,7 @@ class User(db.Model):
     must_change_password = db.Column(db.Boolean, nullable=False, default=True)
     balance = db.Column(db.Integer, nullable=False, default=0)
     refill_total = db.Column(db.Integer, nullable=False, default=0)
+    token_version = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
 
